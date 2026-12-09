@@ -4,6 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
+    id("androidx.room")
 }
 
 android {
@@ -78,8 +79,9 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+// Room's Gradle plugin exports the schema per variant without the flavors racing on one file
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
