@@ -12,7 +12,7 @@ WorkMate is an employee self-service app for a large services company. Employees
 | **Data** | Room (offline cache and outbox), DataStore, Retrofit + OkHttp + kotlinx.serialization |
 | **Background** | WorkManager (sync with exponential backoff, daily check-in reminder) |
 | **Security** | Android Keystore AES-GCM token encryption, biometric app lock, no cloud backup of HR data |
-| **Tests** | 102 JVM tests (rules, server, Robolectric integration, ViewModels, workers) and 7 Compose UI tests on an emulator, all run in CI |
+| **Tests** | 102 JVM tests (rules, server, Robolectric integration, ViewModels, workers) and 7 Compose UI tests on an emulator, all run in CI. 90.6% line coverage of the logic layers |
 
 **Try it:** download `app-mock-release.apk` from the [latest release](../../releases/tag/latest). This demo build contains a simulated server, so it works on any phone with no setup.
 
@@ -21,6 +21,18 @@ WorkMate is an employee self-service app for a large services company. Employees
 | `E1001` Asha Verma | Employee | `demo123` |
 | `E1002` Rahul Mehta | Employee | `demo123` |
 | `M2001` Priya Nair | Manager (Asha, Rahul and Kiran report to her) | `demo123` |
+
+## Screenshots
+
+Captured automatically by the emulator UI tests in CI (demo build, Android 10).
+
+| Sign in | Employee home | Checked in | Remote check-in |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/01_login.png" width="200"> | <img src="docs/screenshots/02_home_employee.png" width="200"> | <img src="docs/screenshots/03_checked_in.png" width="200"> | <img src="docs/screenshots/04_remote_note.png" width="200"> |
+| **Apply leave** | **Waiting to sync (offline)** | **Attendance history** | **Manager home** |
+| <img src="docs/screenshots/05_apply_leave.png" width="200"> | <img src="docs/screenshots/06_leave_pending_sync.png" width="200"> | <img src="docs/screenshots/07_attendance.png" width="200"> | <img src="docs/screenshots/08_home_manager.png" width="200"> |
+| **Approvals** | **Team today** | | |
+| <img src="docs/screenshots/09_approvals.png" width="200"> | <img src="docs/screenshots/10_team_today.png" width="200"> | | |
 
 ---
 
@@ -140,6 +152,19 @@ All tests run in GitHub Actions on every push (see [`.github/workflows/ci.yml`](
 | **Integration** (12) | `src/testMock/integration` | The **real app graph** (Hilt, Retrofit, OkHttp, Room DAOs, repositories, sync) running under Robolectric: offline apply → sync → manager approves → one notification; offline check-in/out → one server record; cancel-vs-reject conflict; server refusal kept as failed; session expiry; background retry scheduled |
 | **ViewModels and workers** (11) | `src/testMock/integration` | Login, remote check-in dialog flow, dashboard state, live leave-form validation, cancel offline, reminder worker, sync worker retry/give-up |
 | **Compose UI** (7) | `src/androidTestMock` | Full journeys on an Android emulator, with screenshots: login errors, office and remote check-in, offline leave application syncing when back online, attendance history, manager approve/reject, role-based tabs |
+
+**Coverage** (JaCoCo, JVM tests, logic layers; UI code is covered by the emulator tests instead):
+
+| Layer | Lines | Branches |
+|---|---|---|
+| `core/rules` (business rules) | 100% | 96.4% |
+| `core/work` (workers, scheduling) | 98.1% | 88.9% |
+| `core/database` (DAOs, merge logic) | 97.6% | 85.0% |
+| `data` (repositories, sync) | 92.7% | 66.0% |
+| `core/network` (API, errors, mappers) | 89.1% | 78.4% |
+| `mock` (demo server) | 99.2% | 77.1% |
+| `core/security` | 49.5% | 44.6% (the Keystore cipher and lifecycle lock need a real device) |
+| **Total** | **90.6%** | **75.2%** |
 
 Run locally:
 
