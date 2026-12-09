@@ -60,25 +60,30 @@ jobs:
                       print("\n".join((fl.text or fl.get("message") or "").splitlines()[:40]))
                       print("::endgroup::")
           PY
-          # Coverage headline from the JaCoCo XML
+          # Coverage of the logic layers (UI, DI and generated code are excluded: they are covered by the emulator UI tests)
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
           xs = glob.glob("app/build/reports/coverage/test/mock/debug/**/*.xml", recursive=True)
           if xs:
               r = ET.parse(xs[0]).getroot()
-              lines = []
-              for c in r.findall("counter"):
-                  m, cv = int(c.get("missed")), int(c.get("covered"))
-                  lines.append(f"{c.get('type'):<12} {100*cv/max(1,m+cv):5.1f}%  ({cv}/{m+cv})")
-              # coverage of the packages that hold business logic
+              gen = ("_Factory", "_Impl", "Hilt_", "_MembersInjector", "$serializer", "_HiltModules", "Dagger", "_Provide", "BuildConfig", "ComposableSingletons")
+              logic = ("core/rules", "core/network", "core/database", "core/security", "core/work", "data", "mock")
+              out, tot = [], {"LINE": [0, 0], "BRANCH": [0, 0]}
               for p in r.findall("package"):
-                  n = p.get("name")
-                  if any(k in n for k in ("core/rules", "data", "mock", "core/network", "core/database")):
-                      c = [x for x in p.findall("counter") if x.get("type") == "LINE"][0]
-                      m, cv = int(c.get("missed")), int(c.get("covered"))
-                      lines.append(f"  {n:<40} lines {100*cv/max(1,m+cv):5.1f}%")
-              open("results/coverage/SUMMARY.txt", "w").write("\n".join(lines) + "\n")
-              print("\n".join(lines))
+                  n = p.get("name").replace("com/workmate/app/", "")
+                  if not any(n == k or n.startswith(k + "/") for k in logic): continue
+                  acc = {"LINE": [0, 0], "BRANCH": [0, 0]}
+                  for c in p.findall("class"):
+                      if any(g in c.get("name") for g in gen): continue
+                      for k in c.findall("counter"):
+                          if k.get("type") in acc:
+                              acc[k.get("type")][0] += int(k.get("covered")); acc[k.get("type")][1] += int(k.get("covered")) + int(k.get("missed"))
+                  for t in tot: tot[t][0] += acc[t][0]; tot[t][1] += acc[t][1]
+                  pct = lambda a: 100 * a[0] / max(1, a[1])
+                  out.append(f"  {n:<20} lines {pct(acc['LINE']):5.1f}%  branches {pct(acc['BRANCH']):5.1f}%")
+              head = f"Logic layers: lines {100*tot['LINE'][0]/max(1,tot['LINE'][1]):.1f}% ({tot['LINE'][0]}/{tot['LINE'][1]}), branches {100*tot['BRANCH'][0]/max(1,tot['BRANCH'][1]):.1f}%"
+              open("results/coverage/SUMMARY.txt", "w").write(head + "\n" + "\n".join(out) + "\n")
+              print(head); print("\n".join(out))
           PY
 
       - uses: actions/upload-artifact@v4
