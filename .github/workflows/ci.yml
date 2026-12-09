@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit, integration and ViewModel tests (both flavors) with coverage
-        run: ./gradlew testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport --stacktrace
+        run: ./gradlew testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport --continue --stacktrace
 
       - name: Lint and build every variant (mock/live x debug/release, release is R8-shrunk)
         run: ./gradlew lintMockDebug assembleMockDebug assembleLiveDebug assembleMockRelease assembleLiveRelease --stacktrace

@@ -30,7 +30,7 @@ class AttendanceRulesTest {
         val near = GeoPoint(OFFICE.latitude + 0.001, OFFICE.longitude)          // ~111 m north
         val far = GeoPoint(OFFICE.latitude + 0.003, OFFICE.longitude)           // ~333 m north
         assertEquals(WorkMode.OFFICE, AttendanceRules.geofence(near, OFFICE).mode)
-        assertEquals(111, AttendanceRules.geofence(near, OFFICE).distanceMeters!!.toDouble(), 2.0)
+        assertEquals(111.0, AttendanceRules.geofence(near, OFFICE).distanceMeters!!.toDouble(), 2.0)
         assertEquals(WorkMode.REMOTE, AttendanceRules.geofence(far, OFFICE).mode)
     }
 
