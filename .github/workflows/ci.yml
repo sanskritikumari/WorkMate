@@ -53,6 +53,12 @@ jobs:
               rows.append(f"{f.split('/')[-1].split('-',1)[0]:<26} {r.get('name'):<70} {t:>4} {fl:>3} {float(r.get('time')):>7.2f}s")
           open("results/unit-tests/SUMMARY.txt", "w").write("\n".join(rows) + f"\n\nTOTAL {tot} tests, {fail} failures\n")
           print(open("results/unit-tests/SUMMARY.txt").read())
+          for f in sorted(glob.glob("results/unit-tests/*.xml")):
+              for tc in ET.parse(f).getroot().iter("testcase"):
+                  for fl in list(tc.findall("failure")) + list(tc.findall("error")):
+                      print("::group::FAILED " + tc.get("classname") + " > " + tc.get("name"))
+                      print("\n".join((fl.text or fl.get("message") or "").splitlines()[:40]))
+                      print("::endgroup::")
           PY
           # Coverage headline from the JaCoCo XML
           python3 - <<'PY'
