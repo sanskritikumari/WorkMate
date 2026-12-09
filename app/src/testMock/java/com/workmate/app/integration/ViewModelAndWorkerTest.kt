@@ -103,7 +103,8 @@ class ViewModelAndWorkerTest : IntegrationTestBase() {
 
         dev.offline.value = true
         attendance.checkIn(attendance.locate(), "").getOrThrow()
-        withTimeout(5_000) { vm.state.first { it.pendingChanges == 1 } }
+        val after = withTimeout(5_000) { vm.state.first { it.pendingChanges == 1 } }
+        assertEquals(1, after.pendingChanges)
     }
 
     @Test fun `apply leave - live validation, then a valid submit`() = runBlocking {
