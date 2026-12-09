@@ -58,8 +58,8 @@ class ViewModelAndWorkerTest : IntegrationTestBase() {
         assertEquals(3, vm.state.value.demoAccounts.size)
         vm.useDemo(vm.state.value.demoAccounts.first { it.id == "M2001" })
         vm.login()
-        eventually { auth.currentSession.value?.user?.id == "M2001" }
-        assertFalse(vm.state.value.loading)
+        // The session is saved first; login then also fetches the office settings before it finishes
+        eventually { auth.currentSession.value?.user?.id == "M2001" && !vm.state.value.loading }
         assertEquals("", vm.state.value.password)          // not kept in memory after use
     }
 
