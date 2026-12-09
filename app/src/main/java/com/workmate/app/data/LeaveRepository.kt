@@ -132,7 +132,7 @@ class LeaveRepository @Inject constructor(
                     is AppError.Conflict, is AppError.NotFound -> {
                         // Someone else changed it first (e.g. the manager rejected it): the server wins
                         leaveDao.upsert(e.copy(pendingAction = PendingAction.NONE.name))
-                        notifier.syncConflict(err.message)
+                        notifier.syncConflict(err.message ?: "This request was changed on the server")
                     }
                     else -> return Result.failure(err)
                 }
