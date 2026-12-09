@@ -7,6 +7,7 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id("androidx.room")
+    jacoco
 }
 
 android {
@@ -84,7 +85,7 @@ android {
 // Robolectric loads app classes through its own class loader; without this JaCoCo
 // would not count anything the integration tests execute.
 tasks.withType<Test>().configureEach {
-    extensions.findByType(JacocoTaskExtension::class.java)?.apply {
+    extensions.configure<JacocoTaskExtension> {
         isIncludeNoLocationClasses = true
         excludes = listOf("jdk.internal.*")
     }
