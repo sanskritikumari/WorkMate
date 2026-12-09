@@ -1,0 +1,161 @@
+name: WorkMate CI
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ "**.md", "docs/**" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------------ unit + integration tests, lint, all APKs
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit, integration and ViewModel tests (both flavors) with coverage
+        run: ./gradlew testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport --stacktrace
+
+      - name: Lint and build every variant (mock/live x debug/release, release is R8-shrunk)
+        run: ./gradlew lintMockDebug assembleMockDebug assembleLiveDebug assembleMockRelease assembleLiveRelease --stacktrace
+
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p results/unit-tests results/coverage results/lint results/apks
+          find app/build/test-results -name 'TEST-*.xml' -print0 | while IFS= read -r -d '' x; do
+            v=$(basename "$(dirname "$x")"); cp "$x" "results/unit-tests/$v-$(basename "$x" | tr ' ' '_')"
+          done
+          cp -r app/build/reports/coverage/test/mock/debug/. results/coverage/ 2>/dev/null || true
+          cp app/build/reports/lint-results-mockDebug.* results/lint/ 2>/dev/null || true
+          for apk in $(find app/build/outputs/apk -name '*.apk'); do cp "$apk" results/apks/; done
+          ls -l results/apks || true
+          # Per-class test summary (tests, failures, time)
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          rows, tot, fail = [], 0, 0
+          for f in sorted(glob.glob("results/unit-tests/*.xml")):
+              r = ET.parse(f).getroot()
+              t, fl = int(r.get("tests")), int(r.get("failures")) + int(r.get("errors"))
+              tot += t; fail += fl
+              rows.append(f"{f.split('/')[-1].split('-',1)[0]:<26} {r.get('name'):<70} {t:>4} {fl:>3} {float(r.get('time')):>7.2f}s")
+          open("results/unit-tests/SUMMARY.txt", "w").write("\n".join(rows) + f"\n\nTOTAL {tot} tests, {fail} failures\n")
+          print(open("results/unit-tests/SUMMARY.txt").read())
+          PY
+          # Coverage headline from the JaCoCo XML
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          xs = glob.glob("app/build/reports/coverage/test/mock/debug/**/*.xml", recursive=True)
+          if xs:
+              r = ET.parse(xs[0]).getroot()
+              lines = []
+              for c in r.findall("counter"):
+                  m, cv = int(c.get("missed")), int(c.get("covered"))
+                  lines.append(f"{c.get('type'):<12} {100*cv/max(1,m+cv):5.1f}%  ({cv}/{m+cv})")
+              # coverage of the packages that hold business logic
+              for p in r.findall("package"):
+                  n = p.get("name")
+                  if any(k in n for k in ("core/rules", "data", "mock", "core/network", "core/database")):
+                      c = [x for x in p.findall("counter") if x.get("type") == "LINE"][0]
+                      m, cv = int(c.get("missed")), int(c.get("covered"))
+                      lines.append(f"  {n:<40} lines {100*cv/max(1,m+cv):5.1f}%")
+              open("results/coverage/SUMMARY.txt", "w").write("\n".join(lines) + "\n")
+              print("\n".join(lines))
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: build, path: results/ }
+
+  # ------------------------------------------------------------------ end-to-end UI tests on an emulator
+  ui-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build demo app + UI tests
+        run: ./gradlew assembleMockDebug assembleMockDebugAndroidTest --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Compose UI tests on API 29
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./gradlew connectedMockDebugAndroidTest --stacktrace
+
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p results/screenshots results/ui-tests
+          find app/build/outputs -path '*additional_output*' -name '*.png' -exec cp {} results/screenshots/ \; || true
+          find app/build/outputs/androidTest-results -name 'TEST-*.xml' -print0 | while IFS= read -r -d '' x; do
+            cp "$x" "results/ui-tests/$(basename "$x" | tr ' ' '_')"
+          done
+          ls -R results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ui-tests, path: results/ }
+
+  # ------------------------------------------------------------------ publish APKs and results
+  publish:
+    needs: [build, ui-tests]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dl }
+      - name: Merge results
+        run: |
+          mkdir -p out
+          for d in dl/*; do cp -r "$d"/* out/ 2>/dev/null || true; done
+          mkdir -p release
+          cp out/apks/*-release.apk release/ 2>/dev/null || true
+          ls -R out release
+      - name: Publish release APKs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: WorkMate (latest build)
+          body: |
+            Built from ${{ github.sha }}.
+            **app-mock-release.apk** is the demo build: it contains a simulated server, so it works on any phone without setup.
+            Sign in with E1001 / E1002 (employees) or M2001 (manager), password demo123.
+            app-live-release.apk expects the real API at https://api.workmate.example.com/.
+            Signed with the debug key for demo purposes.
+          files: release/*.apk
+          fail_on_unmatched_files: false
+      - name: Push results branch
+        working-directory: out
+        run: |
+          rm -rf apks
+          git init -q -b results
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Results from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" results
