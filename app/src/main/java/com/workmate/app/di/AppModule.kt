@@ -2,6 +2,7 @@ package com.workmate.app.di
 
 import com.workmate.app.BuildConfig
 import com.workmate.app.core.network.AuthInterceptor
+import com.workmate.app.core.network.TokenAuthenticator
 import com.workmate.app.core.network.WorkMateApi
 import com.workmate.app.core.notify.AndroidNotifier
 import com.workmate.app.core.notify.Notifier
@@ -25,6 +26,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -32,6 +34,13 @@ import javax.inject.Singleton
 abstract class AppBindings {
     @Binds abstract fun notifier(impl: AndroidNotifier): Notifier
     @Multibinds @BackendInterceptors abstract fun backendInterceptors(): Set<Interceptor>
+}
+
+/** On-device OCR for receipts (separate so tests keep the real binding but never call it). */
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class ReceiptModule {
+    @Binds abstract fun scanner(impl: com.workmate.app.core.receipts.MlKitReceiptScanner): com.workmate.app.core.receipts.ReceiptScanner
 }
 
 /** Split out so tests can swap the clock. */
@@ -58,11 +67,18 @@ object AppModule {
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
     @Provides @Singleton
-    fun okHttp(auth: AuthInterceptor, @BackendInterceptors backend: Set<@JvmSuppressWildcards Interceptor>): OkHttpClient =
+    fun okHttp(
+        auth: AuthInterceptor,
+        authenticator: TokenAuthenticator,
+        security: com.workmate.app.core.security.NetworkSecurity,
+        @BackendInterceptors backend: Set<@JvmSuppressWildcards Interceptor>
+    ): OkHttpClient =
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
-            .addInterceptor(auth)                                     // first: adds the token, sees 401s
+            .authenticator(authenticator)                             // 401 → refresh the token once, retry
+            .apply { security.certificatePinner()?.let(::certificatePinner) }
+            .addInterceptor(auth)                                     // first: adds the token
             .apply { backend.forEach { addInterceptor(it) } }         // demo flavor: answers from MockBackend
             .apply {
                 if (BuildConfig.DEBUG) addInterceptor(HttpLoggingInterceptor().apply {
@@ -72,9 +88,12 @@ object NetworkModule {
             }
             .build()
 
+    @Provides @Named("baseUrl")
+    fun baseUrl(): String = BuildConfig.BASE_URL
+
     @Provides @Singleton
-    fun retrofit(client: OkHttpClient, json: Json): Retrofit = Retrofit.Builder()
-        .baseUrl(BuildConfig.BASE_URL)
+    fun retrofit(client: OkHttpClient, json: Json, @Named("baseUrl") baseUrl: String): Retrofit = Retrofit.Builder()
+        .baseUrl(baseUrl)
         .client(client)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()

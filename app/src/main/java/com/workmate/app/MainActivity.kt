@@ -15,7 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.fragment.app.FragmentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workmate.app.core.notify.AndroidNotifier
 import com.workmate.app.core.security.ThemeMode
@@ -26,9 +26,9 @@ import com.workmate.app.ui.navigation.MainScaffold
 import com.workmate.app.ui.theme.WorkMateTheme
 import dagger.hilt.android.AndroidEntryPoint
 
-/** FragmentActivity (not ComponentActivity) because BiometricPrompt needs one. */
+/** AppCompatActivity: per-app language switching, and a FragmentActivity for BiometricPrompt. */
 @AndroidEntryPoint
-class MainActivity : FragmentActivity() {
+class MainActivity : AppCompatActivity() {
     private val vm: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -8,6 +8,9 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.workmate.app.core.database.AnnouncementDao
 import com.workmate.app.core.database.AttendanceDao
+import com.workmate.app.core.database.ExpenseDao
+import com.workmate.app.core.database.PersonDao
+import com.workmate.app.core.database.RegularizationDao
 import com.workmate.app.core.database.BalanceDao
 import com.workmate.app.core.database.LeaveDao
 import com.workmate.app.core.database.WorkMateDatabase
@@ -29,12 +32,17 @@ import javax.inject.Singleton
 object StorageModule {
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): WorkMateDatabase =
-        Room.databaseBuilder(context, WorkMateDatabase::class.java, "workmate.db").build()
+        Room.databaseBuilder(context, WorkMateDatabase::class.java, "workmate.db")
+            .addMigrations(WorkMateDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides fun attendanceDao(db: WorkMateDatabase): AttendanceDao = db.attendanceDao()
     @Provides fun leaveDao(db: WorkMateDatabase): LeaveDao = db.leaveDao()
     @Provides fun balanceDao(db: WorkMateDatabase): BalanceDao = db.balanceDao()
     @Provides fun announcementDao(db: WorkMateDatabase): AnnouncementDao = db.announcementDao()
+    @Provides fun regularizationDao(db: WorkMateDatabase): RegularizationDao = db.regularizationDao()
+    @Provides fun expenseDao(db: WorkMateDatabase): ExpenseDao = db.expenseDao()
+    @Provides fun personDao(db: WorkMateDatabase): PersonDao = db.personDao()
 
     @Provides @Singleton
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> = PreferenceDataStoreFactory.create(

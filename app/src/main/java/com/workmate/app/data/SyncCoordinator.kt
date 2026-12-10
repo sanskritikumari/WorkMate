@@ -38,6 +38,10 @@ class SyncCoordinator @Inject constructor(
     private val leave: LeaveRepository,
     private val announcements: AnnouncementRepository,
     private val team: TeamRepository,
+    private val regularizations: RegularizationRepository,
+    private val expenses: ExpenseRepository,
+    private val directory: DirectoryRepository,
+    private val widgets: com.workmate.app.widget.WidgetRefresher,
     private val session: SessionStore,
     private val time: TimeProvider,
     private val scheduler: WorkScheduler,
@@ -50,7 +54,10 @@ class SyncCoordinator @Inject constructor(
     private val _lastOutcome = MutableStateFlow<SyncOutcome?>(null)
     val lastOutcome: StateFlow<SyncOutcome?> = _lastOutcome.asStateFlow()
 
-    val pendingChanges: Flow<Int> = combine(attendance.observeUnsyncedCount(), leave.observePendingSyncCount()) { a, b -> a + b }
+    val pendingChanges: Flow<Int> = combine(
+        attendance.observeUnsyncedCount(), leave.observePendingSyncCount(),
+        regularizations.observePendingSyncCount(), expenses.observePendingSyncCount()
+    ) { a, b, c, d -> a + b + c + d }
 
     suspend fun syncAll(): SyncOutcome = mutex.withLock {
         session.ensureLoaded()
@@ -61,11 +68,16 @@ class SyncCoordinator @Inject constructor(
                 listOf<suspend () -> Result<*>>(
                     { attendance.push() },
                     { leave.push() },
+                    { regularizations.push() },
+                    { expenses.push() },
                     { apiCall { api.config() }.onSuccess { session.saveConfig(it) } },
                     { leave.pull() },
+                    { regularizations.pull() },
+                    { expenses.pull() },
                     { attendance.pull(YearMonth.from(time.today())) },
                     { announcements.refresh() },
-                    { if (user.isManager) team.requests(pendingOnly = true) else Result.success(Unit) }
+                    { directory.refresh() },
+                    { if (user.isManager) team.refreshPendingCount() else Result.success(Unit) }
                 ).forEach { step ->
                     step().exceptionOrNull()?.let { e ->
                         return@run if (e is AppError.Offline) SyncOutcome.Offline else SyncOutcome.Failed(e.message ?: "Sync failed")
@@ -75,6 +87,7 @@ class SyncCoordinator @Inject constructor(
                 SyncOutcome.Success
             }
             _lastOutcome.value = outcome
+            widgets.refresh()
             outcome
         } finally {
             _running.value = false

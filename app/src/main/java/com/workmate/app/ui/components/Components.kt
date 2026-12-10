@@ -33,6 +33,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
 import com.workmate.app.core.model.LeaveStatus
 import com.workmate.app.core.model.SyncState
 import com.workmate.app.ui.theme.LocalStatusColors
@@ -81,7 +84,7 @@ fun LeaveStatusPill(status: LeaveStatus, modifier: Modifier = Modifier) {
         LeaveStatus.REJECTED -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
         LeaveStatus.CANCELLED -> s.neutral to s.onNeutral
     }
-    Pill(status.label, bg, fg, modifier.testTag("status_${status.name}"))
+    Pill(label(status), bg, fg, modifier.testTag("status_${status.name}"))
 }
 
 /** Shown on items that exist only on this phone so far. */
@@ -90,9 +93,9 @@ fun SyncPill(state: SyncState, modifier: Modifier = Modifier, label: String? = n
     if (state == SyncState.SYNCED) return
     val s = LocalStatusColors.current
     if (state == SyncState.PENDING) {
-        Pill(label ?: "Waiting to sync", s.neutral, s.onNeutral, modifier.testTag("sync_pending"), Icons.Outlined.CloudUpload)
+        Pill(label ?: stringResource(R.string.sync_waiting), s.neutral, s.onNeutral, modifier.testTag("sync_pending"), Icons.Outlined.CloudUpload)
     } else {
-        Pill(label ?: "Not synced", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer,
+        Pill(label ?: stringResource(R.string.sync_failed), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer,
             modifier.testTag("sync_failed"), Icons.Outlined.ErrorOutline)
     }
 }
@@ -106,8 +109,7 @@ fun OfflineBanner(pendingChanges: Int, modifier: Modifier = Modifier) {
             Icon(Icons.Outlined.CloudOff, null)
             Spacer(Modifier.width(10.dp))
             Text(
-                if (pendingChanges == 1) "1 change saved on this phone. It will sync when you're back online."
-                else "$pendingChanges changes saved on this phone. They will sync when you're back online.",
+                LocalContext.current.resources.getQuantityString(R.plurals.pending_changes, pendingChanges, pendingChanges),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -135,8 +137,8 @@ fun LoadingBox(modifier: Modifier = Modifier) {
 
 @Composable
 fun ErrorBox(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    EmptyState(Icons.Outlined.ErrorOutline, "Something went wrong", message, modifier.testTag("error_box")) {
-        Button(onClick = onRetry) { Text("Try again") }
+    EmptyState(Icons.Outlined.ErrorOutline, stringResource(R.string.something_wrong), message, modifier.testTag("error_box")) {
+        Button(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
     }
 }
 

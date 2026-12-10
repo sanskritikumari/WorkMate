@@ -1,0 +1,128 @@
+# Detekt on top of its default rule set. Tuned for Jetpack Compose (composables are long, PascalCase
+# functions with many parameters) and Dagger (abstract module classes). Everything else is default.
+build:
+  maxIssues: 0
+
+complexity:
+  LongMethod:
+    threshold: 120
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    functionThreshold: 10
+    constructorThreshold: 12
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    threshold: 25
+    ignoreAnnotated: ['Composable']
+  NestedBlockDepth:
+    threshold: 6
+  ComplexCondition:
+    threshold: 6
+  LargeClass:
+    threshold: 900
+  TooManyFunctions:
+    active: false
+
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 200
+  ReturnCount:
+    active: false
+  ForbiddenComment:
+    active: false
+  UnnecessaryAbstractClass:
+    active: false
+  UseCheckOrError:
+    active: false
+  ThrowsCount:
+    active: false
+  LoopWithTooManyJumpStatements:
+    active: false
+  DestructuringDeclarationWithTooManyEntries:
+    maxDestructuringEntries: 5
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+  SerialVersionUIDInSerializableClass:
+    active: false
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable', 'Test']
+  TopLevelPropertyNaming:
+    active: false
+  MatchingDeclarationName:
+    active: false
+  ConstructorParameterNaming:
+    active: true
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: false
+  InstanceOfCheckForException:
+    active: false
+
+formatting:
+  # ktlint rules that keep the code tidy without reformatting the whole project
+  active: true
+  autoCorrect: false
+  MaximumLineLength:
+    active: false
+  ArgumentListWrapping:
+    active: false
+  ParameterListWrapping:
+    active: false
+  Wrapping:
+    active: false
+  MultiLineIfElse:
+    active: false
+  Indentation:
+    active: false
+  TrailingCommaOnCallSite:
+    active: false
+  TrailingCommaOnDeclarationSite:
+    active: false
+  FunctionSignature:
+    active: false
+  ChainWrapping:
+    active: false
+  CommentWrapping:
+    active: false
+  ParameterWrapping:
+    active: false
+  PropertyWrapping:
+    active: false
+  NoSemicolons:
+    active: false
+  SpacingBetweenDeclarationsWithAnnotations:
+    active: false
+  SpacingBetweenDeclarationsWithComments:
+    active: false
+  BlockCommentInitialStarAlignment:
+    active: false
+  AnnotationOnSeparateLine:
+    active: false
+  Annotation:
+    active: false
+  EnumEntryNameCase:
+    active: false
+  StringTemplate:
+    active: false
+  FinalNewline:
+    active: true
+  NoUnusedImports:
+    active: true
+  NoWildcardImports:
+    active: true
+  NoTrailingSpaces:
+    active: true
+  NoConsecutiveBlankLines:
+    active: true
+  ImportOrdering:
+    active: false
+  PackageName:
+    active: false

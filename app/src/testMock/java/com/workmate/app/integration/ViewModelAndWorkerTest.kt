@@ -46,6 +46,7 @@ import javax.inject.Inject
 class ViewModelAndWorkerTest : IntegrationTestBase() {
     @Inject lateinit var attendanceDao: AttendanceDao
     @Inject lateinit var leaveDao: LeaveDao
+    private val notRooted = com.workmate.app.core.security.RootDetector({ false }, "release-keys")
 
     // viewModelScope runs on Main; the test thread blocks, so Main must not be Robolectric's paused looper
     @Before fun mainDispatcher() = Dispatchers.setMain(Dispatchers.Unconfined)
@@ -68,12 +69,12 @@ class ViewModelAndWorkerTest : IntegrationTestBase() {
         vm.onIdChange("E1001"); vm.onPasswordChange("bad")
         vm.login()
         eventually { vm.state.value.error != null }
-        assertEquals("Incorrect employee ID or password", vm.state.value.error)
+        assertEquals("Incorrect employee ID or password", (vm.state.value.error as com.workmate.app.ui.components.UiText.Plain).text)
     }
 
     @Test fun `home - office check-in goes straight through`() = runBlocking {
         signIn()
-        val vm = HomeViewModel(attendance, leave, announcements, team, sync, session, time)
+        val vm = HomeViewModel(attendance, leave, announcements, team, sync, session, time, notRooted)
         vm.startCheckIn()
         val s = withTimeout(5_000) { vm.state.first { it.today != null } }
         assertEquals(WorkMode.OFFICE, s.today!!.mode)
@@ -83,7 +84,7 @@ class ViewModelAndWorkerTest : IntegrationTestBase() {
     @Test fun `home - remote check-in asks for a note first`() = runBlocking {
         signIn()
         dev.atOffice.value = false
-        val vm = HomeViewModel(attendance, leave, announcements, team, sync, session, time)
+        val vm = HomeViewModel(attendance, leave, announcements, team, sync, session, time, notRooted)
         vm.startCheckIn()
         eventually { vm.step.value is CheckInStep.NeedsNote }
         assertTrue(attendance.observeToday().first() == null)       // nothing saved yet
@@ -95,11 +96,12 @@ class ViewModelAndWorkerTest : IntegrationTestBase() {
 
     @Test fun `home - dashboard shows balances, announcements and pending changes`() = runBlocking {
         signIn()
-        val vm = HomeViewModel(attendance, leave, announcements, team, sync, session, time)
+        val vm = HomeViewModel(attendance, leave, announcements, team, sync, session, time, notRooted)
         val s = withTimeout(5_000) { vm.state.first { it.balances.size == 3 && it.announcements.isNotEmpty() } }
         assertEquals(11.0, s.balances.first { it.type == LeaveType.CASUAL }.available, 0.0)   // 12 minus 1 approved
         assertEquals("Year-end townhall on Friday", s.announcements.first().first.title)        // pinned first
-        assertEquals(null, s.dayNote)                                                           // a normal Wednesday
+        assertEquals(null, s.holidayName)                                                       // a normal Wednesday
+        assertEquals(false, s.weekend)
 
         dev.offline.value = true
         attendance.checkIn(attendance.locate(), "").getOrThrow()

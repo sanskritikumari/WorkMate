@@ -1,5 +1,7 @@
 package com.workmate.app.ui.leave
 
+import com.workmate.app.ui.components.uiText
+import com.workmate.app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workmate.app.core.model.LeaveBalance
@@ -92,11 +94,11 @@ class ApplyLeaveViewModel @Inject constructor(
             leave.apply(input(s))
                 .onSuccess {
                     sync.requestSync()
-                    messages.send("Leave request sent to your manager")
+                    messages.send(R.string.msg_leave_sent)
                     _state.update { it.copy(submitting = false, submitted = true) }
                 }
                 .onFailure { e ->
-                    messages.send(e.message ?: "Could not apply")
+                    messages.send(e.uiText())
                     _state.update { it.copy(submitting = false) }
                     revalidate()
                 }

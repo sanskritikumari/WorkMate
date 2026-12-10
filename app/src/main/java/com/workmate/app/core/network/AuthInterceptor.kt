@@ -6,7 +6,7 @@ import okhttp3.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Adds "Authorization: Bearer <token>" to every request; reports 401 so the app can sign out. */
+/** Adds "Authorization: Bearer <token>" to every request. Expired tokens are handled by [TokenAuthenticator]. */
 @Singleton
 class AuthInterceptor @Inject constructor(private val session: SessionStore) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -15,8 +15,6 @@ class AuthInterceptor @Inject constructor(private val session: SessionStore) : I
             if (token != null) header("Authorization", "Bearer $token")
             header("Accept", "application/json")
         }.build()
-        val response = chain.proceed(request)
-        if (response.code == 401 && token != null) session.onUnauthorized()
-        return response
+        return chain.proceed(request)
     }
 }

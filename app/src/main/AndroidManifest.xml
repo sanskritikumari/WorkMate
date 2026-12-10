@@ -12,11 +12,20 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Fingerprint / face unlock for the app lock -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- No CAMERA permission: receipt photos are taken by the camera app through ACTION_IMAGE_CAPTURE -->
 
     <!-- Location is used but not required: phones without GPS can still install (they check in as remote) -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Android 11+ package visibility: let the app find a camera app, a dialer and a mail app -->
+    <queries>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>
+    </queries>
 
     <application
         android:name=".WorkMateApp"
@@ -27,6 +36,8 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.WorkMate"
         tools:targetApi="34">
 
@@ -41,6 +52,40 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Remembers the chosen app language on Android 12 and older (13+ stores it in the system) -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
+        <!-- Home-screen widget: today's status and one-tap check-in -->
+        <receiver
+            android:name=".widget.WorkMateWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/workmate_widget_info" />
+        </receiver>
+
+        <!-- Shares the camera's output file for receipt photos (cache/camera only) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- WorkManager is initialised on demand with Hilt's worker factory (see WorkMateApp) -->
         <provider

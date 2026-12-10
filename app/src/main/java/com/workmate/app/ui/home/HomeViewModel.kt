@@ -21,6 +21,10 @@ import com.workmate.app.data.SyncOutcome
 import com.workmate.app.data.TeamRepository
 import com.workmate.app.ui.components.Format
 import com.workmate.app.ui.components.MessageQueue
+import com.workmate.app.R
+import com.workmate.app.ui.components.UiText
+import com.workmate.app.ui.components.res
+import com.workmate.app.ui.components.uiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -52,7 +56,8 @@ data class HomeUiState(
     val approvals: Int = 0,
     val upcomingLeave: LeaveRequest? = null,
     val syncing: Boolean = false,
-    val dayNote: String? = null,          // "Holiday: Christmas" or "Weekend"
+    val holidayName: String? = null,
+    val weekend: Boolean = false,
     val officeName: String? = null
 )
 
@@ -64,8 +69,12 @@ class HomeViewModel @Inject constructor(
     team: TeamRepository,
     private val sync: SyncCoordinator,
     session: SessionStore,
-    private val time: TimeProvider
+    private val time: TimeProvider,
+    rootDetector: com.workmate.app.core.security.RootDetector
 ) : ViewModel() {
+
+    /** Shown as a warning banner; computed once (file checks). */
+    val rooted: Boolean = runCatching { rootDetector.isProbablyRooted() }.getOrDefault(false)
 
     val messages = MessageQueue()
 
@@ -87,10 +96,8 @@ class HomeViewModel @Inject constructor(
             announcements = p2.news.take(3), approvals = p2.approvals, syncing = p2.syncing,
             upcomingLeave = p2.mine.filter { (it.status == LeaveStatus.APPROVED || it.status == LeaveStatus.PENDING) && !it.to.isBefore(today) }
                 .minByOrNull { it.from },
-            dayNote = p2.office?.let { o ->
-                o.holidays.firstOrNull { it.date == today }?.let { "Holiday: ${it.name}" }
-                    ?: if (!LeaveRules.isWorkingDay(today, o.holidays)) "It's the weekend" else null
-            },
+            holidayName = p2.office?.holidays?.firstOrNull { it.date == today }?.name,
+            weekend = p2.office != null && p2.office.holidays.none { it.date == today } && !LeaveRules.isWorkingDay(today, p2.office.holidays),
             officeName = p2.office?.officeName
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
@@ -104,7 +111,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { attendance.locate() }
                 .onSuccess { geo -> if (geo.mode == WorkMode.OFFICE) save(geo, "") else _step.value = CheckInStep.NeedsNote(geo) }
-                .onFailure { e -> _step.value = CheckInStep.Idle; messages.send(e.message ?: "Could not get your location") }
+                .onFailure { e -> _step.value = CheckInStep.Idle; messages.send(e.uiText()) }
         }
     }
 
@@ -119,12 +126,12 @@ class HomeViewModel @Inject constructor(
         _step.value = CheckInStep.Saving
         attendance.checkIn(geo, note)
             .onSuccess { r ->
-                messages.send("Checked in at ${Format.time(r.checkIn, time.zone())} · ${r.mode.label}")
+                messages.send(R.string.msg_checked_in, Format.time(r.checkIn, time.zone()), UiText.Res(r.mode.res()))
                 sync.requestSync()
                 _step.value = CheckInStep.Idle
             }
             .onFailure { e ->
-                messages.send(e.message ?: "Check-in failed")
+                messages.send(e.uiText())
                 _step.value = if (geo.mode == WorkMode.REMOTE && note.isBlank()) CheckInStep.NeedsNote(geo) else CheckInStep.Idle
             }
     }
@@ -133,17 +140,17 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             attendance.checkOut()
                 .onSuccess { r ->
-                    messages.send("Checked out at ${Format.time(r.checkOut!!, time.zone())}. Have a good evening!")
+                    messages.send(R.string.msg_checked_out, Format.time(r.checkOut!!, time.zone()))
                     sync.requestSync()
                 }
-                .onFailure { messages.send(it.message ?: "Check-out failed") }
+                .onFailure { messages.send(it.uiText()) }
         }
     }
 
     fun refresh() {
         viewModelScope.launch {
             when (val r = sync.syncAll()) {
-                SyncOutcome.Offline -> messages.send("You're offline. Showing data saved on this phone.")
+                SyncOutcome.Offline -> messages.send(R.string.msg_offline_saved)
                 is SyncOutcome.Failed -> messages.send(r.message)
                 else -> Unit
             }

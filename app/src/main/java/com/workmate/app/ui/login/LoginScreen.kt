@@ -1,5 +1,8 @@
 package com.workmate.app.ui.login
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,23 +73,23 @@ fun LoginScreen(vm: LoginViewModel = hiltViewModel()) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.WorkOutline, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp)) }
             }
             Text("WorkMate", style = MaterialTheme.typography.headlineMedium)
-            Text("Attendance, leave and team updates in one place.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             OutlinedTextField(
                 value = state.employeeId, onValueChange = vm::onIdChange,
-                label = { Text("Employee ID") }, placeholder = { Text("e.g. E1001") },
+                label = { Text(stringResource(R.string.login_employee_id)) }, placeholder = { Text(stringResource(R.string.login_id_hint)) },
                 leadingIcon = { Icon(Icons.Outlined.Badge, null) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth().testTag("login_id")
             )
             OutlinedTextField(
                 value = state.password, onValueChange = vm::onPasswordChange,
-                label = { Text("Password") }, leadingIcon = { Icon(Icons.Outlined.Lock, null) }, singleLine = true,
+                label = { Text(stringResource(R.string.login_password)) }, leadingIcon = { Icon(Icons.Outlined.Lock, null) }, singleLine = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { showPassword = !showPassword }) {
                         Icon(if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                            contentDescription = if (showPassword) "Hide password" else "Show password")
+                            contentDescription = stringResource(if (showPassword) R.string.login_hide_password else R.string.login_show_password))
                     }
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
@@ -94,22 +97,24 @@ fun LoginScreen(vm: LoginViewModel = hiltViewModel()) {
                 modifier = Modifier.fillMaxWidth().testTag("login_password")
             )
             state.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
+                Text(it.resolve(LocalContext.current), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.testTag("login_error").semantics { liveRegion = LiveRegionMode.Polite })
             }
-            LoadingButton("Sign in", state.loading, onClick = { focus.clearFocus(); vm.login() }, modifier = Modifier.fillMaxWidth().testTag("login_button"))
+            LoadingButton(stringResource(R.string.login_sign_in), state.loading, onClick = { focus.clearFocus(); vm.login() }, modifier = Modifier.fillMaxWidth().testTag("login_button"))
 
             if (state.demoAccounts.isNotEmpty()) {
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Demo accounts", style = MaterialTheme.typography.titleSmall)
-                        Text("Tap one to fill in the form (password demo123).", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.login_demo_title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.login_demo_hint), style = MaterialTheme.typography.bodySmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             state.demoAccounts.forEach { a ->
+                                val role = stringResource(if (a.manager) R.string.role_manager else R.string.role_employee)
+                                val cd = stringResource(R.string.login_demo_cd, a.name, role)
                                 AssistChip(
                                     onClick = { vm.useDemo(a) },
-                                    label = { Text("${a.name.substringBefore(' ')} · ${a.role}") },
-                                    modifier = Modifier.testTag("demo_${a.id}").semantics { contentDescription = "Use demo account ${a.name}, ${a.role}" }
+                                    label = { Text("${a.name.substringBefore(' ')} · $role") },
+                                    modifier = Modifier.testTag("demo_${a.id}").semantics { contentDescription = cd }
                                 )
                             }
                         }

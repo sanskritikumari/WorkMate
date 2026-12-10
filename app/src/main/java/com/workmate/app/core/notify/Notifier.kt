@@ -14,12 +14,17 @@ import com.workmate.app.MainActivity
 import com.workmate.app.R
 import com.workmate.app.core.model.LeaveRequest
 import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.ExpenseClaim
+import com.workmate.app.core.model.RegularizationRequest
+import com.workmate.app.core.rules.Money
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 /** Everything the app tells the user outside the screen. An interface, so tests can record calls. */
 interface Notifier {
     fun leaveDecided(request: LeaveRequest)
+    fun regularizationDecided(request: RegularizationRequest)
+    fun expenseDecided(claim: ExpenseClaim)
     fun checkInReminder()
     fun syncConflict(message: String)
 }
@@ -33,10 +38,10 @@ class AndroidNotifier @Inject constructor(@ApplicationContext private val contex
 
         fun createChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL_LEAVE, "Leave updates", NotificationManager.IMPORTANCE_HIGH)
-                .apply { description = "When your manager approves or rejects a leave request" })
-            nm.createNotificationChannel(NotificationChannel(CHANNEL_REMINDERS, "Reminders", NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { description = "Check-in reminders and sync notices" })
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_LEAVE, context.getString(R.string.channel_leave), NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = context.getString(R.string.channel_leave_desc) })
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_REMINDERS, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = context.getString(R.string.channel_reminders_desc) })
         }
     }
 
@@ -68,6 +73,18 @@ class AndroidNotifier @Inject constructor(@ApplicationContext private val contex
         val comment = request.managerComment?.takeIf { it.isNotBlank() }?.let { " · \"$it\"" } ?: ""
         post(request.id.hashCode(), CHANNEL_LEAVE, "Leave $verb",
             "${request.type.label} leave ${request.from} to ${request.to} was $verb$comment", "leave")
+    }
+
+    override fun regularizationDecided(request: RegularizationRequest) {
+        val verb = if (request.status == LeaveStatus.APPROVED) "approved" else "rejected"
+        post(request.id.hashCode(), CHANNEL_LEAVE, "Attendance correction $verb",
+            "Your correction for ${request.date} was $verb" + (request.managerComment?.let { " · \"$it\"" } ?: ""), "attendance")
+    }
+
+    override fun expenseDecided(claim: ExpenseClaim) {
+        val verb = if (claim.status == LeaveStatus.APPROVED) "approved" else "rejected"
+        post(claim.id.hashCode(), CHANNEL_LEAVE, "Expense claim $verb",
+            "${claim.category.label} claim of ${Money.format(claim.amountPaise)} was $verb" + (claim.managerComment?.let { " · \"$it\"" } ?: ""), "expenses")
     }
 
     override fun checkInReminder() =

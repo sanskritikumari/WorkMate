@@ -1,5 +1,8 @@
 package com.workmate.app.ui.login
 
+import com.workmate.app.ui.components.uiText
+import com.workmate.app.ui.components.UiText
+import com.workmate.app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workmate.app.BuildConfig
@@ -12,13 +15,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class DemoAccount(val id: String, val name: String, val role: String)
+data class DemoAccount(val id: String, val name: String, val manager: Boolean)
 
 data class LoginUiState(
     val employeeId: String = "",
     val password: String = "",
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
     val demoAccounts: List<DemoAccount> = emptyList()
 )
 
@@ -27,16 +30,16 @@ class LoginViewModel @Inject constructor(private val auth: AuthRepository) : Vie
     private val _state = MutableStateFlow(
         LoginUiState(
             demoAccounts = if (BuildConfig.DEMO_MODE) listOf(
-                DemoAccount("E1001", "Asha Verma", "Employee"),
-                DemoAccount("E1002", "Rahul Mehta", "Employee"),
-                DemoAccount("M2001", "Priya Nair", "Manager")
+                DemoAccount("E1001", "Asha Verma", false),
+                DemoAccount("E1002", "Rahul Mehta", false),
+                DemoAccount("M2001", "Priya Nair", true)
             ) else emptyList()
         )
     )
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch { auth.messages.collect { msg -> _state.update { it.copy(error = msg) } } }
+        viewModelScope.launch { auth.messages.collect { _state.update { it.copy(error = UiText.Res(R.string.error_session)) } } }
     }
 
     fun onIdChange(v: String) = _state.update { it.copy(employeeId = v.take(10), error = null) }
@@ -50,7 +53,7 @@ class LoginViewModel @Inject constructor(private val auth: AuthRepository) : Vie
         viewModelScope.launch {
             auth.login(s.employeeId, s.password)
                 .onSuccess { _state.update { it.copy(loading = false, password = "") } }
-                .onFailure { e -> _state.update { it.copy(loading = false, error = e.message) } }
+                .onFailure { e -> _state.update { it.copy(loading = false, error = e.uiText()) } }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.workmate.app.ui.leave
 
+import com.workmate.app.ui.components.uiText
+import com.workmate.app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workmate.app.core.model.LeaveBalance
@@ -44,12 +46,12 @@ class LeaveViewModel @Inject constructor(
     fun cancel(r: LeaveRequest) = viewModelScope.launch {
         leave.cancel(r.id)
             .onSuccess {
-                messages.send(if (r.syncState == com.workmate.app.core.model.SyncState.PENDING && !r.cancelRequested) "Request withdrawn" else "Cancellation sent")
+                messages.send(if (r.syncState == com.workmate.app.core.model.SyncState.PENDING && !r.cancelRequested) R.string.msg_withdrawn else R.string.msg_cancellation_sent)
                 sync.requestSync()
             }
-            .onFailure { messages.send(it.message ?: "Could not cancel") }
+            .onFailure { messages.send(it.uiText()) }
     }
 
     fun retry(r: LeaveRequest) = viewModelScope.launch { leave.retry(r.id); sync.requestSync() }
-    fun discard(r: LeaveRequest) = viewModelScope.launch { leave.discard(r.id); messages.send("Removed") }
+    fun discard(r: LeaveRequest) = viewModelScope.launch { leave.discard(r.id); messages.send(R.string.msg_removed) }
 }

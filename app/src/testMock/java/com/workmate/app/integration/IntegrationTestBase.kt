@@ -65,8 +65,9 @@ abstract class IntegrationTestBase {
         return json.decodeFromString(LoginResponse.serializer(), r.body).token
     }
 
-    protected fun serverDecide(token: String, id: String, approve: Boolean, comment: String = "") =
-        backend.handle("POST", "/team/requests/$id/decision", emptyMap(), json.encodeToString(DecisionDto.serializer(), DecisionDto(approve, comment)), token)
+    /** [path] is "requests" (leave), "regularizations" or "expenses". */
+    protected fun serverDecide(token: String, id: String, approve: Boolean, comment: String = "", path: String = "requests") =
+        backend.handle("POST", "/team/$path/$id/decision", emptyMap(), json.encodeToString(DecisionDto.serializer(), DecisionDto(approve, comment)), token)
 
     protected suspend fun eventually(timeoutMs: Long = 5_000, condition: suspend () -> Boolean) {
         withTimeout(timeoutMs) { while (!condition()) delay(20) }

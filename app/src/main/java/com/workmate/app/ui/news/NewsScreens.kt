@@ -1,5 +1,7 @@
 package com.workmate.app.ui.news
 
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,14 +63,14 @@ class NewsViewModel @Inject constructor(private val repo: AnnouncementRepository
 fun NewsListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: NewsViewModel = hiltViewModel()) {
     val items by vm.items.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Announcements") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } })
+        TopAppBar(title = { Text(stringResource(R.string.news_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } })
         LazyColumn(Modifier.fillMaxSize().testTag("news_list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val list = items
-            if (list != null && list.isEmpty()) item { EmptyState(Icons.Outlined.Campaign, "No announcements", "Company news will appear here.") }
+            if (list != null && list.isEmpty()) item { EmptyState(Icons.Outlined.Campaign, stringResource(R.string.news_empty_title), stringResource(R.string.news_empty_body)) }
             items(list.orEmpty(), key = { it.first.id }) { (a, read) ->
                 SectionCard(null, modifier = Modifier.clickable { onOpen(a.id) }.testTag("news_${a.id}")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (a.pinned) Icon(Icons.Outlined.PushPin, "Pinned", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 6.dp))
+                        if (a.pinned) Icon(Icons.Outlined.PushPin, stringResource(R.string.pinned), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 6.dp))
                         Text(a.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (read) FontWeight.Normal else FontWeight.Bold))
                     }
                     Text(a.body, maxLines = 2, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -85,7 +87,7 @@ fun NewsDetailScreen(id: String, onBack: () -> Unit, vm: NewsViewModel = hiltVie
     var item by remember { mutableStateOf<Announcement?>(null) }
     LaunchedEffect(id) { item = vm.get(id); vm.markRead(id) }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Announcement") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } })
+        TopAppBar(title = { Text(stringResource(R.string.announcement)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } })
         item?.let { a ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp).testTag("news_detail"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(a.title, style = MaterialTheme.typography.headlineSmall)

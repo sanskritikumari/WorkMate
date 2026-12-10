@@ -1,5 +1,6 @@
 package com.workmate.app.ui.lock
 
+import androidx.compose.ui.res.stringResource
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -32,6 +33,7 @@ fun canUseAppLock(activity: android.content.Context): Boolean =
     BiometricManager.from(activity).canAuthenticate(LOCK_AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
 
 fun showUnlockPrompt(activity: FragmentActivity, title: String, onSuccess: () -> Unit, onError: (String) -> Unit = {}) {
+    val subtitle = activity.getString(com.workmate.app.R.string.lock_prompt_subtitle)
     val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
         override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onError(errString.toString())
@@ -39,7 +41,7 @@ fun showUnlockPrompt(activity: FragmentActivity, title: String, onSuccess: () ->
     prompt.authenticate(
         BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
-            .setSubtitle("Use your fingerprint, face or screen lock")
+            .setSubtitle(subtitle)
             .setAllowedAuthenticators(LOCK_AUTHENTICATORS)
             .build()
     )
@@ -49,7 +51,7 @@ fun showUnlockPrompt(activity: FragmentActivity, title: String, onSuccess: () ->
 fun LockScreen(userName: String, onUnlocked: () -> Unit, onSignOut: () -> Unit) {
     val activity = LocalContext.current as FragmentActivity
     val unlock = {
-        if (canUseAppLock(activity)) showUnlockPrompt(activity, "Unlock WorkMate", onUnlocked)
+        if (canUseAppLock(activity)) showUnlockPrompt(activity, activity.getString(com.workmate.app.R.string.lock_prompt_title), onUnlocked)
         else onUnlocked()   // the screen lock was removed from the phone: nothing to verify against
     }
     LaunchedEffect(Unit) { unlock() }
@@ -59,9 +61,9 @@ fun LockScreen(userName: String, onUnlocked: () -> Unit, onSignOut: () -> Unit) 
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
     ) {
         Icon(Icons.Outlined.Fingerprint, null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
-        Text("WorkMate is locked", style = MaterialTheme.typography.headlineSmall)
-        Text("Signed in as $userName", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = unlock, modifier = Modifier.testTag("unlock_button")) { Text("Unlock") }
-        TextButton(onClick = onSignOut) { Text("Sign out instead") }
+        Text(stringResource(com.workmate.app.R.string.lock_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(com.workmate.app.R.string.lock_signed_in_as, userName), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = unlock, modifier = Modifier.testTag("unlock_button")) { Text(stringResource(com.workmate.app.R.string.lock_unlock)) }
+        TextButton(onClick = onSignOut) { Text(stringResource(com.workmate.app.R.string.lock_sign_out_instead)) }
     }
 }

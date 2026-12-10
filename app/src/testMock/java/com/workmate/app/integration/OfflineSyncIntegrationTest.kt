@@ -189,13 +189,16 @@ class OfflineSyncIntegrationTest : IntegrationTestBase() {
 
     @Test fun `manager approves in the app, a second decision is a conflict`() = runBlocking {
         auth.login("M2001", "demo123").getOrThrow()
-        val pending = team.requests(pendingOnly = true).getOrThrow()
+        val inbox = team.approvals(pendingOnly = true).getOrThrow()
+        val pending = inbox.leaves
         assertEquals(2, pending.size)
-        assertEquals(2, team.pendingCount.value)
+        assertEquals(1, inbox.regularizations.size)
+        assertEquals(1, inbox.expenses.size)
+        assertEquals(4, team.pendingCount.value)
 
         val rahul = pending.first { it.employeeId == "E1002" }
         assertEquals(LeaveStatus.APPROVED, team.decide(rahul.id, true, "").getOrThrow().status)
-        assertEquals(1, team.pendingCount.value)
+        assertEquals(3, team.pendingCount.value)
         assertTrue(team.decide(rahul.id, false, "too late").exceptionOrNull() is AppError.Conflict)
         assertTrue(team.decide(pending.first { it.employeeId == "E1003" }.id, false, "").exceptionOrNull() is AppError.Validation)
 

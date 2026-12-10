@@ -1,5 +1,10 @@
 package com.workmate.app.ui.leave
 
+import com.workmate.app.ui.components.uiText
+import com.workmate.app.ui.components.daysText
+import com.workmate.app.ui.components.label
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,57 +61,58 @@ fun ApplyLeaveScreen(onDone: () -> Unit, vm: ApplyLeaveViewModel = hiltViewModel
     val state by vm.state.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf<String?>(null) }   // "from" | "to"
     ShowMessages(vm.messages.flow)
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(state.submitted) { if (state.submitted) onDone() }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         TopAppBar(
-            title = { Text("Apply for leave") },
-            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") } }
+            title = { Text(stringResource(R.string.apply_leave_title)) },
+            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } }
         )
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("apply_form"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SectionCard("Type") {
+            SectionCard(stringResource(R.string.type)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LeaveType.entries.forEach { t ->
-                        FilterChip(selected = state.type == t, onClick = { vm.setType(t) }, label = { Text(t.label) },
+                        FilterChip(selected = state.type == t, onClick = { vm.setType(t) }, label = { Text(label(t)) },
                             modifier = Modifier.testTag("type_${t.name}"))
                     }
                 }
                 Text(
                     when (state.type) {
-                        LeaveType.CASUAL -> "Up to 3 working days per request. Cannot start in the past."
-                        LeaveType.SICK -> "Can be applied up to 7 days after the absence."
-                        LeaveType.EARNED -> "Apply at least 3 days in advance."
+                        LeaveType.CASUAL -> stringResource(R.string.rule_casual)
+                        LeaveType.SICK -> stringResource(R.string.rule_sick)
+                        LeaveType.EARNED -> stringResource(R.string.rule_earned)
                     },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                state.balance?.let { Text("Available: ${Format.days(it.available)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("apply_available")) }
+                state.balance?.let { Text(stringResource(R.string.available, daysText(it.available)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("apply_available")) }
             }
-            SectionCard("Dates") {
+            SectionCard(stringResource(R.string.dates)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DateButton("From", state.from, Modifier.weight(1f).testTag("from_date")) { picking = "from" }
-                    DateButton("To", state.to, Modifier.weight(1f).testTag("to_date"), enabled = !state.halfDay) { picking = "to" }
+                    DateButton(stringResource(R.string.from), state.from, Modifier.weight(1f).testTag("from_date")) { picking = "from" }
+                    DateButton(stringResource(R.string.to), state.to, Modifier.weight(1f).testTag("to_date"), enabled = !state.halfDay) { picking = "to" }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Half day", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.half_day), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(checked = state.halfDay, onCheckedChange = vm::setHalfDay, modifier = Modifier.testTag("half_day"))
                 }
-                Text("Working days: ${Format.number(state.days)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("days_count"))
+                Text(stringResource(R.string.working_days, Format.number(state.days)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("days_count"))
             }
             OutlinedTextField(
-                value = state.reason, onValueChange = vm::setReason, label = { Text("Reason") }, minLines = 3,
+                value = state.reason, onValueChange = vm::setReason, label = { Text(stringResource(R.string.reason)) }, minLines = 3,
                 supportingText = { Text("${state.reason.length}/300") },
                 modifier = Modifier.fillMaxWidth().testTag("reason_field")
             )
             if (state.visibleErrors.isNotEmpty()) {
                 Column(Modifier.testTag("form_errors").semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    state.visibleErrors.forEach { Text("• ${it.message}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    state.visibleErrors.forEach { Text("• " + it.uiText().resolve(context), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
-            LoadingButton("Submit request", state.submitting, onClick = vm::submit, modifier = Modifier.fillMaxWidth().testTag("submit_leave"))
-            Text("You can submit while offline. The request is sent as soon as you're back online.",
+            LoadingButton(stringResource(R.string.submit_request), state.submitting, onClick = vm::submit, modifier = Modifier.fillMaxWidth().testTag("submit_leave"))
+            Text(stringResource(R.string.offline_submit_hint),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -123,9 +129,9 @@ fun ApplyLeaveScreen(onDone: () -> Unit, vm: ApplyLeaveViewModel = hiltViewModel
                         if (which == "from") vm.setFrom(d) else vm.setTo(d)
                     }
                     picking = null
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { picking = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.cancel)) } }
         ) { DatePicker(state = pickerState) }
     }
 }

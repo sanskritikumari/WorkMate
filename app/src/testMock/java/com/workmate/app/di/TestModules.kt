@@ -44,6 +44,9 @@ object TestStorageModule {
     @Provides fun leaveDao(db: WorkMateDatabase): LeaveDao = db.leaveDao()
     @Provides fun balanceDao(db: WorkMateDatabase): BalanceDao = db.balanceDao()
     @Provides fun announcementDao(db: WorkMateDatabase): AnnouncementDao = db.announcementDao()
+    @Provides fun regularizationDao(db: WorkMateDatabase): com.workmate.app.core.database.RegularizationDao = db.regularizationDao()
+    @Provides fun expenseDao(db: WorkMateDatabase): com.workmate.app.core.database.ExpenseDao = db.expenseDao()
+    @Provides fun personDao(db: WorkMateDatabase): com.workmate.app.core.database.PersonDao = db.personDao()
 
     @Provides @Singleton
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> = PreferenceDataStoreFactory.create(
@@ -78,7 +81,11 @@ class RecordingNotifier @Inject constructor() : Notifier {
     val decided: MutableList<LeaveRequest> = Collections.synchronizedList(mutableListOf())
     val conflicts: MutableList<String> = Collections.synchronizedList(mutableListOf())
     var reminders = 0
+    val decidedRegularizations: MutableList<com.workmate.app.core.model.RegularizationRequest> = Collections.synchronizedList(mutableListOf())
+    val decidedExpenses: MutableList<com.workmate.app.core.model.ExpenseClaim> = Collections.synchronizedList(mutableListOf())
     override fun leaveDecided(request: LeaveRequest) { decided += request }
+    override fun regularizationDecided(request: com.workmate.app.core.model.RegularizationRequest) { decidedRegularizations += request }
+    override fun expenseDecided(claim: com.workmate.app.core.model.ExpenseClaim) { decidedExpenses += claim }
     override fun checkInReminder() { reminders++ }
     override fun syncConflict(message: String) { conflicts += message }
 }

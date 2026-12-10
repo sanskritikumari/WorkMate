@@ -27,6 +27,9 @@ object Demo {
         h.dev().offline.value = false
         h.dev().atOffice.value = true
         runBlocking { h.auth().logout() }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
+        }
     }
 
     fun launch(): ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
@@ -40,6 +43,15 @@ fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 10_000) =
 
 fun ComposeTestRule.waitGoneTag(tag: String, timeoutMs: Long = 10_000) =
     waitUntil(timeoutMs) { onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+
+private fun tagPrefix(prefix: String) = androidx.compose.ui.test.SemanticsMatcher("testTag starts with $prefix") {
+    it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }?.startsWith(prefix) == true
+}
+
+fun ComposeTestRule.waitForTagPrefix(prefix: String, timeoutMs: Long = 10_000) =
+    waitUntil(timeoutMs) { onAllNodes(tagPrefix(prefix), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+
+fun ComposeTestRule.firstWithTagPrefix(prefix: String): SemanticsNodeInteraction = onAllNodes(tagPrefix(prefix), useUnmergedTree = true)[0]
 
 fun ComposeTestRule.tag(tag: String): SemanticsNodeInteraction = onNodeWithTag(tag, useUnmergedTree = true)
 

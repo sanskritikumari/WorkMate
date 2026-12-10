@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit, integration and ViewModel tests (both flavors) with coverage
-        run: ./gradlew testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport --continue --stacktrace
+        run: ./gradlew :shared:test :shared:jacocoTestReport testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport --continue --stacktrace
 
       - name: Lint and build every variant (mock/live x debug/release, release is R8-shrunk)
         run: ./gradlew lintMockDebug assembleMockDebug assembleLiveDebug assembleMockRelease assembleLiveRelease --stacktrace
@@ -35,7 +35,7 @@ jobs:
         if: always()
         run: |
           mkdir -p results/unit-tests results/coverage results/lint results/apks
-          find app/build/test-results -name 'TEST-*.xml' -print0 | while IFS= read -r -d '' x; do
+          find app/build/test-results shared/build/test-results -name 'TEST-*.xml' -print0 | while IFS= read -r -d '' x; do
             v=$(basename "$(dirname "$x")"); cp "$x" "results/unit-tests/$v-$(basename "$x" | tr ' ' '_')"
           done
           cp -r app/build/reports/coverage/test/mock/debug/. results/coverage/ 2>/dev/null || true
@@ -63,25 +63,28 @@ jobs:
           # Coverage of the logic layers (UI, DI and generated code are excluded: they are covered by the emulator UI tests)
           python3 - <<'PY'
           import glob, xml.etree.ElementTree as ET
-          xs = glob.glob("app/build/reports/coverage/test/mock/debug/**/*.xml", recursive=True)
+          xs = glob.glob("app/build/reports/coverage/test/mock/debug/**/*.xml", recursive=True) + glob.glob("shared/build/reports/jacoco/test/*.xml")
           if xs:
-              r = ET.parse(xs[0]).getroot()
               gen = ("_Factory", "_Impl", "Hilt_", "_MembersInjector", "$serializer", "_HiltModules", "Dagger", "_Provide", "BuildConfig", "ComposableSingletons")
-              logic = ("core/rules", "core/network", "core/database", "core/security", "core/work", "data", "mock")
-              out, tot = [], {"LINE": [0, 0], "BRANCH": [0, 0]}
-              for p in r.findall("package"):
+              logic = ("core/rules", "core/network", "core/database", "core/security", "core/work", "core/receipts", "data", "mock", "server", "widget")
+              acc_by_pkg, tot = {}, {"LINE": [0, 0], "BRANCH": [0, 0]}
+              for x in xs:
+                r = ET.parse(x).getroot()
+                for p in r.findall("package"):
                   n = p.get("name").replace("com/workmate/app/", "")
                   if not any(n == k or n.startswith(k + "/") for k in logic): continue
-                  acc = {"LINE": [0, 0], "BRANCH": [0, 0]}
+                  acc = acc_by_pkg.setdefault(n, {"LINE": [0, 0], "BRANCH": [0, 0]})
                   for c in p.findall("class"):
                       if any(g in c.get("name") for g in gen): continue
                       for k in c.findall("counter"):
                           if k.get("type") in acc:
                               acc[k.get("type")][0] += int(k.get("covered")); acc[k.get("type")][1] += int(k.get("covered")) + int(k.get("missed"))
+              out = []
+              pct = lambda a: 100 * a[0] / max(1, a[1])
+              for n, acc in sorted(acc_by_pkg.items()):
                   for t in tot: tot[t][0] += acc[t][0]; tot[t][1] += acc[t][1]
-                  pct = lambda a: 100 * a[0] / max(1, a[1])
                   out.append(f"  {n:<20} lines {pct(acc['LINE']):5.1f}%  branches {pct(acc['BRANCH']):5.1f}%")
-              head = f"Logic layers: lines {100*tot['LINE'][0]/max(1,tot['LINE'][1]):.1f}% ({tot['LINE'][0]}/{tot['LINE'][1]}), branches {100*tot['BRANCH'][0]/max(1,tot['BRANCH'][1]):.1f}%"
+              head = f"Logic layers: lines {pct(tot['LINE']):.1f}% ({tot['LINE'][0]}/{tot['LINE'][1]}), branches {pct(tot['BRANCH']):.1f}%"
               open("results/coverage/SUMMARY.txt", "w").write(head + "\n" + "\n".join(out) + "\n")
               print(head); print("\n".join(out))
           PY
@@ -89,6 +92,27 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: build, path: results/ }
+
+  # ------------------------------------------------------------------ static analysis
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Detekt (static analysis + ktlint formatting rules)
+        run: ./gradlew detekt --continue
+      - name: Show findings
+        if: always()
+        run: |
+          mkdir -p results/detekt
+          cp build/reports/detekt/* results/detekt/ 2>/dev/null || true
+          cat build/reports/detekt/detekt.txt 2>/dev/null | head -150 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: quality, path: results/ }
 
   # ------------------------------------------------------------------ end-to-end UI tests on an emulator
   ui-tests:
@@ -136,7 +160,7 @@ jobs:
 
   # ------------------------------------------------------------------ publish APKs and results
   publish:
-    needs: [build, ui-tests]
+    needs: [build, quality, ui-tests]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:

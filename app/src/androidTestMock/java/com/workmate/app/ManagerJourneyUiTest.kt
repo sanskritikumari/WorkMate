@@ -3,6 +3,8 @@ package com.workmate.app
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -33,6 +35,16 @@ class ManagerJourneyUiTest {
             compose.waitForTag("reject_comment")
             compose.tag("reject_comment").performTextReplacement("Please share a medical certificate")
             compose.tag("reject_confirm").performClick()
+            compose.waitGoneTag("reject_seed-l3")
+
+            // Attendance correction and expense claim sit in the same inbox
+            compose.tag("approve_seed-r1").performScrollTo().performClick()
+            compose.waitGoneTag("approve_seed-r1")
+            compose.tag("receipt_seed-x2").performScrollTo().performClick()
+            compose.waitForTag("receipt_dialog")
+            screenshot("11_receipt")
+            compose.onNodeWithText("OK").performClick()
+            compose.tag("approve_seed-x2").performScrollTo().performClick()
             compose.waitForText("All caught up")
 
             compose.tag("tab_today").performClick()

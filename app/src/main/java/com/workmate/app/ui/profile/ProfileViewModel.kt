@@ -1,5 +1,6 @@
 package com.workmate.app.ui.profile
 
+import com.workmate.app.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.workmate.app.BuildConfig
@@ -50,20 +51,18 @@ class ProfileViewModel @Inject constructor(
 
     fun setBiometric(enabled: Boolean) = viewModelScope.launch {
         session.setBiometricLock(enabled)
-        messages.send(if (enabled) "App lock is on" else "App lock is off")
+        messages.send(if (enabled) R.string.msg_lock_on else R.string.msg_lock_off)
     }
 
     fun setTheme(t: ThemeMode) = viewModelScope.launch { session.setTheme(t) }
 
     fun syncNow() = viewModelScope.launch {
-        messages.send(
-            when (val r = sync.syncAll()) {
-                SyncOutcome.Success -> "Everything is up to date"
-                SyncOutcome.Offline -> "You're offline. Changes will sync automatically later."
-                is SyncOutcome.Failed -> r.message
-                SyncOutcome.NotSignedIn -> "Not signed in"
-            }
-        )
+        when (val r = sync.syncAll()) {
+            SyncOutcome.Success -> messages.send(R.string.msg_up_to_date)
+            SyncOutcome.Offline -> messages.send(R.string.msg_sync_offline)
+            is SyncOutcome.Failed -> messages.send(r.message)
+            SyncOutcome.NotSignedIn -> messages.send(R.string.error_session)
+        }
     }
 
     fun setAtOffice(v: Boolean) { dev.atOffice.value = v }

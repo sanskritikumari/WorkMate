@@ -29,7 +29,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class AppSettings(val biometricLock: Boolean = false, val theme: ThemeMode = ThemeMode.SYSTEM, val lastSync: Instant? = null)
 
-data class Session(val token: String, val user: User)
+data class Session(val token: String, val user: User, val refreshToken: String = "")
 
 /**
  * The signed-in session and app settings, in DataStore. The token is stored ENCRYPTED (Keystore AES-GCM);
@@ -42,6 +42,7 @@ class SessionStore @Inject constructor(
     private val json: Json
 ) {
     private val keyToken = stringPreferencesKey("token_enc")
+    private val keyRefresh = stringPreferencesKey("refresh_enc")
     private val keyUser = stringPreferencesKey("user")
     private val keyConfig = stringPreferencesKey("office_config")
     private val keyBiometric = booleanPreferencesKey("biometric_lock")
@@ -78,26 +79,40 @@ class SessionStore @Inject constructor(
         val p = dataStore.data.first()
         val token = p[keyToken]?.let { runCatching { cipher.decrypt(it) }.getOrNull() }
         val user = p[keyUser]?.let { runCatching { json.decodeFromString<UserDto>(it).toModel() }.getOrNull() }
-        _session.value = if (token != null && user != null) Session(token, user) else null
+        val refresh = p[keyRefresh]?.let { runCatching { cipher.decrypt(it) }.getOrNull() }.orEmpty()
+        _session.value = if (token != null && user != null) Session(token, user, refresh) else null
         _loaded.value = true
     }
 
     suspend fun ensureLoaded() { if (!_loaded.value) load() }
 
-    suspend fun save(token: String, user: User) {
+    suspend fun save(token: String, user: User, refreshToken: String = "") {
         dataStore.edit {
             it[keyToken] = cipher.encrypt(token)
+            it[keyRefresh] = cipher.encrypt(refreshToken)
             it[keyUser] = json.encodeToString(UserDto.serializer(), user.toDto())
         }
-        _session.value = Session(token, user)
+        _session.value = Session(token, user, refreshToken)
     }
+
+    /** After a refresh: both tokens are replaced (the old refresh token is now invalid). */
+    suspend fun updateTokens(token: String, refreshToken: String) {
+        val current = _session.value ?: return
+        dataStore.edit {
+            it[keyToken] = cipher.encrypt(token)
+            it[keyRefresh] = cipher.encrypt(refreshToken)
+        }
+        _session.value = current.copy(token = token, refreshToken = refreshToken)
+    }
+
+    fun cachedRefreshToken(): String? = _session.value?.refreshToken?.takeIf { it.isNotEmpty() }
 
     suspend fun saveConfig(dto: OfficeConfigDto) {
         dataStore.edit { it[keyConfig] = json.encodeToString(OfficeConfigDto.serializer(), dto) }
     }
 
     suspend fun clear() {
-        dataStore.edit { it.remove(keyToken); it.remove(keyUser); it.remove(keyConfig); it.remove(keyLastSync) }
+        dataStore.edit { it.remove(keyToken); it.remove(keyRefresh); it.remove(keyUser); it.remove(keyConfig); it.remove(keyLastSync) }
         _session.value = null
     }
 

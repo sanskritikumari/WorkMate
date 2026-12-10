@@ -1,5 +1,9 @@
 package com.workmate.app.ui.leave
 
+import com.workmate.app.ui.components.daysText
+import com.workmate.app.ui.components.label
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,19 +63,19 @@ fun LeaveScreen(onApply: () -> Unit, vm: LeaveViewModel = hiltViewModel()) {
         ) {
             item { BalancesCard(state.balances) }
             if (state.loaded && state.upcoming.isEmpty() && state.past.isEmpty()) {
-                item { EmptyState(Icons.Outlined.BeachAccess, "No leave requests yet", "Requests you apply for will appear here with their status.") }
+                item { EmptyState(Icons.Outlined.BeachAccess, stringResource(R.string.no_leave_title), stringResource(R.string.no_leave_body)) }
             }
-            if (state.upcoming.isNotEmpty()) item { Header("Upcoming and pending") }
+            if (state.upcoming.isNotEmpty()) item { Header(stringResource(R.string.upcoming_pending)) }
             items(state.upcoming, key = { it.id }) { r ->
                 RequestCard(r, canCancel = vm.canCancel(r), onCancel = { confirmCancel = r }, onRetry = { vm.retry(r) }, onDiscard = { vm.discard(r) })
             }
-            if (state.past.isNotEmpty()) item { Header("History") }
+            if (state.past.isNotEmpty()) item { Header(stringResource(R.string.history)) }
             items(state.past, key = { it.id }) { r ->
                 RequestCard(r, canCancel = false, onCancel = {}, onRetry = { vm.retry(r) }, onDiscard = { vm.discard(r) })
             }
         }
         ExtendedFloatingActionButton(
-            onClick = onApply, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("Apply leave") },
+            onClick = onApply, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text(stringResource(R.string.apply_leave)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("apply_leave_fab")
         )
     }
@@ -79,10 +83,10 @@ fun LeaveScreen(onApply: () -> Unit, vm: LeaveViewModel = hiltViewModel()) {
     confirmCancel?.let { r ->
         AlertDialog(
             onDismissRequest = { confirmCancel = null },
-            title = { Text("Cancel this leave?") },
-            text = { Text("${r.type.label} leave, ${Format.range(r.from, r.to)} (${Format.days(r.days)}). Your balance will be restored.") },
-            confirmButton = { Button(onClick = { vm.cancel(r); confirmCancel = null }, modifier = Modifier.testTag("confirm_cancel")) { Text("Cancel leave") } },
-            dismissButton = { OutlinedButton(onClick = { confirmCancel = null }) { Text("Keep") } }
+            title = { Text(stringResource(R.string.cancel_leave_q)) },
+            text = { Text(stringResource(R.string.cancel_leave_body, label(r.type), Format.range(r.from, r.to), daysText(r.days))) },
+            confirmButton = { Button(onClick = { vm.cancel(r); confirmCancel = null }, modifier = Modifier.testTag("confirm_cancel")) { Text(stringResource(R.string.cancel_leave)) } },
+            dismissButton = { OutlinedButton(onClick = { confirmCancel = null }) { Text(stringResource(R.string.keep)) } }
         )
     }
 }
@@ -93,19 +97,19 @@ private fun Header(text: String) =
 
 @Composable
 private fun BalancesCard(balances: List<LeaveBalance>) {
-    SectionCard("Balances") {
-        if (balances.isEmpty()) Text("Balances appear after the first sync.", style = MaterialTheme.typography.bodyMedium)
+    SectionCard(stringResource(R.string.balances)) {
+        if (balances.isEmpty()) Text(stringResource(R.string.balances_after_sync), style = MaterialTheme.typography.bodyMedium)
         balances.forEach { b ->
             Column(Modifier.testTag("leave_balance_${b.type.name}").semantics(mergeDescendants = true) {}) {
                 Row {
-                    Text(b.type.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Text("${Format.number(b.available)} of ${Format.number(b.total)} left", style = MaterialTheme.typography.bodyMedium)
+                    Text(label(b.type), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.of_left, Format.number(b.available), Format.number(b.total)), style = MaterialTheme.typography.bodyMedium)
                 }
                 LinearProgressIndicator(
                     progress = { if (b.total > 0) ((b.used + b.pending) / b.total).toFloat().coerceIn(0f, 1f) else 0f },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                 )
-                if (b.pending > 0) Text("${Format.days(b.pending)} awaiting approval", style = MaterialTheme.typography.bodySmall,
+                if (b.pending > 0) Text(stringResource(R.string.days_awaiting, daysText(b.pending)), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -117,28 +121,28 @@ private fun RequestCard(r: LeaveRequest, canCancel: Boolean, onCancel: () -> Uni
     SectionCard(null, modifier = Modifier.testTag("leave_${r.id}")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("${r.type.label} leave · ${Format.days(r.days)}", style = MaterialTheme.typography.titleMedium)
-                Text(Format.range(r.from, r.to) + if (r.halfDay) " (half day)" else "", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.leave_title, label(r.type), daysText(r.days)), style = MaterialTheme.typography.titleMedium)
+                Text(Format.range(r.from, r.to) + if (r.halfDay) stringResource(R.string.half_day_suffix) else "", style = MaterialTheme.typography.bodyMedium)
             }
             LeaveStatusPill(r.status)
         }
         Text(r.reason, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        r.managerComment?.let { Text("Manager: “$it”", style = MaterialTheme.typography.bodySmall) }
+        r.managerComment?.let { Text(stringResource(R.string.manager_said, it), style = MaterialTheme.typography.bodySmall) }
         val syncLabel = when {
             r.syncState == SyncState.FAILED -> null
-            r.cancelRequested -> "Cancellation waiting to sync"
+            r.cancelRequested -> stringResource(R.string.cancellation_waiting)
             else -> null
         }
         SyncPill(r.syncState, label = syncLabel)
         if (r.syncState == SyncState.FAILED) {
-            Text("The server didn't accept this request. Fix the dates or remove it.", style = MaterialTheme.typography.bodySmall,
+            Text(stringResource(R.string.server_refused), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onRetry) { Text("Try again") }
-                TextButton(onClick = onDiscard, modifier = Modifier.testTag("discard_${r.id}")) { Text("Remove") }
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
+                TextButton(onClick = onDiscard, modifier = Modifier.testTag("discard_${r.id}")) { Text(stringResource(R.string.remove)) }
             }
         } else if (canCancel) {
-            TextButton(onClick = onCancel, modifier = Modifier.testTag("cancel_${r.id}")) { Text("Cancel request") }
+            TextButton(onClick = onCancel, modifier = Modifier.testTag("cancel_${r.id}")) { Text(stringResource(R.string.cancel_request)) }
         }
     }
 }

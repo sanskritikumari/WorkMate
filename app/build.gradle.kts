@@ -24,6 +24,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testInstrumentationRunnerArguments["useTestStorageService"] = "true"
         vectorDrawables { useSupportLibrary = true }
+        // Certificate pins for the live server, e.g. -Pworkmate.certPins="api.example.com=sha256/AAA...;api.example.com=sha256/BBB..."
+        buildConfigField("String", "CERT_PINS", "\"${providers.gradleProperty("workmate.certPins").getOrElse("")}\"")
     }
 
     // Two environments. "mock" ships an in-app demo backend so the APK works anywhere, offline included.
@@ -39,7 +41,8 @@ android {
         }
         create("live") {
             dimension = "backend"
-            buildConfigField("String", "BASE_URL", "\"https://api.workmate.example.com/\"")
+            // Point the live build at a deployed server with -Pworkmate.baseUrl=https://your-server/
+            buildConfigField("String", "BASE_URL", "\"${providers.gradleProperty("workmate.baseUrl").getOrElse("https://api.workmate.example.com/")}\"")
             buildConfigField("boolean", "DEMO_MODE", "false")
             resValue("string", "app_name", "WorkMate")
         }
@@ -97,9 +100,18 @@ room {
 }
 
 dependencies {
+    implementation(project(":shared"))
+    testImplementation(testFixtures(project(":shared")))
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.fragment:fragment-ktx:1.8.1")            // BiometricPrompt needs a FragmentActivity
+    implementation("androidx.appcompat:appcompat:1.7.0")              // per-app language (Hindi/English)
+    implementation("androidx.glance:glance-appwidget:1.1.0")          // home-screen widget
+    implementation("androidx.exifinterface:exifinterface:1.3.7")      // upright receipt photos
+    implementation("com.google.mlkit:text-recognition:16.0.1")        // on-device receipt OCR (bundled model, works offline)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+    implementation("androidx.profileinstaller:profileinstaller:1.3.1") // applies the baseline profile at install
+    debugImplementation("com.squareup.leakcanary:leakcanary-android:2.14")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)
@@ -146,6 +158,8 @@ dependencies {
     kspTest("com.google.dagger:hilt-android-compiler:2.51.1")
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
 
     androidTestImplementation(composeBom)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
