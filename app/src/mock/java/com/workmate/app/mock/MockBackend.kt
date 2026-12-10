@@ -3,7 +3,6 @@ package com.workmate.app.mock
 import com.workmate.app.core.network.AttendanceDto
 import com.workmate.app.core.network.DecisionDto
 import com.workmate.app.core.network.ErrorDto
-import com.workmate.app.core.network.LoginRequest
 import com.workmate.app.core.network.NewExpenseDto
 import com.workmate.app.core.network.NewLeaveDto
 import com.workmate.app.core.network.NewRegularizationDto
@@ -81,6 +80,7 @@ class MockBackend(
         return result
     }
 
+    @Suppress("CyclomaticComplexMethod")      // a flat routing table: one line per endpoint
     private fun route(method: String, s: List<String>, q: Map<String, String>, body: String?, me: StoredUser): MockResponse = when {
         method == "POST" && s == listOf("auth", "logout") -> send(service.logout(decode<RefreshRequest>(body).refreshToken))
         method == "GET" && s == listOf("me") -> send(service.me(me))

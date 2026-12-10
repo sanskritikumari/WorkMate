@@ -264,8 +264,11 @@ private fun TodayCard(record: AttendanceRecord?, nowState: HomeUiState, step: Ch
                 }
                 val busy = step == CheckInStep.Locating || step == CheckInStep.Saving
                 Button(onClick = onCheckIn, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("checkin_button")) {
-                    if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)) }
-                    else { Icon(Icons.AutoMirrored.Outlined.Login, null); Spacer(Modifier.width(8.dp)) }
+                    if (busy) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp))
+                    } else {
+                        Icon(Icons.AutoMirrored.Outlined.Login, null); Spacer(Modifier.width(8.dp))
+                    }
                     Text(stringResource(if (step == CheckInStep.Locating) R.string.finding_location else R.string.check_in))
                 }
             }
@@ -273,12 +276,14 @@ private fun TodayCard(record: AttendanceRecord?, nowState: HomeUiState, step: Ch
                 val worked = AttendanceRules.hoursWorked(record, nowState.now)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
+                        val out = record.checkOut
                         Text(
-                            if (record.checkOut == null) stringResource(R.string.checked_in_at, Format.time(record.checkIn))
-                            else stringResource(R.string.time_range, Format.time(record.checkIn), Format.time(record.checkOut)),
+                            if (out == null) stringResource(R.string.checked_in_at, Format.time(record.checkIn))
+                            else stringResource(R.string.time_range, Format.time(record.checkIn), Format.time(out)),
                             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("today_status")
                         )
-                        val distance = if (record.mode == WorkMode.OFFICE && record.distanceMeters != null) " · " + stringResource(R.string.m_from_office, record.distanceMeters) else ""
+                        val meters = record.distanceMeters
+                        val distance = if (record.mode == WorkMode.OFFICE && meters != null) " · " + stringResource(R.string.m_from_office, meters) else ""
                         Text(
                             label(record.mode) + distance + if (record.note.isNotBlank()) " · ${record.note}" else "",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -165,13 +164,14 @@ fun NewExpenseScreen(onDone: () -> Unit, vm: NewExpenseViewModel = hiltViewModel
         if (ok && f != null && f.length() > 0) vm.onImage(Uri.fromFile(f))
     }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::onImage) }
-    val openCamera = {
+    val openCamera: () -> Unit = {
         val f = File(File(context.cacheDir, "camera").apply { mkdirs() }, "photo-${System.currentTimeMillis()}.jpg")
         cameraFile = f.absolutePath
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", f)
         try { takePicture.launch(uri) } catch (e: ActivityNotFoundException) {
             scope.launch { snackbar.showSnackbar(context.getString(R.string.camera_unavailable)) }
         }
+        Unit
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {

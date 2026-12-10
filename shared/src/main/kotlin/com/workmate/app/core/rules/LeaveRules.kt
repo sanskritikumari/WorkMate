@@ -54,7 +54,10 @@ object LeaveRules {
         if (to.isBefore(from)) return 0.0
         var count = 0
         var d = from
-        while (!d.isAfter(to)) { if (isWorkingDay(d, holidays)) count++; d = d.plusDays(1) }
+        while (!d.isAfter(to)) {
+            if (isWorkingDay(d, holidays)) count++
+            d = d.plusDays(1)
+        }
         return if (halfDay && count == 1) 0.5 else count.toDouble()
     }
 

@@ -1,0 +1,31 @@
+# One-click deployment on Render (render.com > New > Blueprint > pick this repository).
+# Creates a free PostgreSQL database and the server, wired together, with a generated JWT secret.
+databases:
+  - name: workmate-db
+    plan: free
+    databaseName: workmate
+    user: workmate
+
+services:
+  - type: web
+    name: workmate-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_HOST
+        fromDatabase: { name: workmate-db, property: host }
+      - key: DATABASE_PORT
+        fromDatabase: { name: workmate-db, property: port }
+      - key: DATABASE_NAME
+        fromDatabase: { name: workmate-db, property: database }
+      - key: DATABASE_USER
+        fromDatabase: { name: workmate-db, property: user }
+      - key: DATABASE_PASSWORD
+        fromDatabase: { name: workmate-db, property: password }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_DATA
+        value: "true"

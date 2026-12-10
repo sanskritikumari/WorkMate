@@ -1,0 +1,9 @@
+**/build
+.gradle
+.git
+.github
+app/src/androidTest*
+app/src/test*
+docs
+*.apk
+local.properties

@@ -215,6 +215,7 @@ S = [
 ("cancellation_waiting", "Cancellation waiting to sync", "रद्दीकरण सिंक होने बाकी"),
 ("server_refused", "The server didn't accept this request. Fix the details or remove it.", "सर्वर ने यह अनुरोध स्वीकार नहीं किया। विवरण ठीक करें या इसे हटाएँ।"),
 ("leave_title", "%1$s leave · %2$s", "%1$s छुट्टी · %2$s"),
+("leave_kind", "%1$s leave", "%1$s छुट्टी"),
 ("msg_withdrawn", "Request withdrawn", "अनुरोध वापस लिया गया"),
 ("msg_cancellation_sent", "Cancellation sent", "रद्दीकरण भेजा गया"),
 ("msg_removed", "Removed", "हटाया गया"),

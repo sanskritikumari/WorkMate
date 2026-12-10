@@ -7,6 +7,10 @@ plugins {
     id("com.google.dagger.hilt.android") version "2.51.1" apply false
     id("androidx.room") version "2.6.1" apply false
     id("io.gitlab.arturbosch.detekt") version "1.23.6"
+    id("org.jetbrains.kotlin.plugin.spring") version "1.9.24" apply false
+    id("org.jetbrains.kotlin.plugin.jpa") version "1.9.24" apply false
+    id("org.springframework.boot") version "3.3.5" apply false
+    id("io.spring.dependency-management") version "1.1.6" apply false
 }
 
 // Static analysis for every module, run in CI as its own job: ./gradlew detekt
@@ -15,7 +19,7 @@ detekt {
     config.setFrom("$rootDir/config/detekt/detekt.yml")
     source.setFrom(
         "app/src/main/java", "app/src/mock/java", "app/src/live/java",
-        "shared/src/main/kotlin"
+        "shared/src/main/kotlin", "server/src/main/kotlin"
     )
     parallel = true
 }

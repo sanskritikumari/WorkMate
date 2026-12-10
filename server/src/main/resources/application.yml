@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: workmate-server
+  datasource:
+    # Either a full JDBC URL, or host/port/name (as Render and most hosts provide them)
+    url: ${DATABASE_URL:jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:workmate}}
+    username: ${DATABASE_USER:workmate}
+    password: ${DATABASE_PASSWORD:workmate}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # the schema is owned by Flyway migrations
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+
+management:
+  endpoints.web.exposure.include: health,info
+  endpoint.health.probes.enabled: true
+
+workmate:
+  # HMAC key for access tokens: at least 32 random bytes. Must come from the environment in production.
+  jwt-secret: ${JWT_SECRET:}
+  access-token-minutes: 15
+  demo-data: ${DEMO_DATA:false}
+  zone: ${WORKMATE_ZONE:Asia/Kolkata}
+  office:
+    name: WorkMate HQ, Bengaluru
+    latitude: 12.9716
+    longitude: 77.5946
+    radius-meters: 200
+    workday-start: "09:30"
+    grace-minutes: 15
+    standard-hours: 8.0
+  entitlements:
+    CASUAL: 12
+    SICK: 10
+    EARNED: 18
+
+---
+# Local development and demos: in-memory H2 (PostgreSQL mode, same migrations), demo company seeded.
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:h2:mem:workmate;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password: ""
+workmate:
+  jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+  demo-data: true

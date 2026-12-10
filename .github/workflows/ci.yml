@@ -93,6 +93,65 @@ jobs:
         if: always()
         with: { name: build, path: results/ }
 
+  # ------------------------------------------------------------------ Spring Boot server
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Server tests (Spring Boot + PostgreSQL in Testcontainers)
+        run: ./gradlew :server:test :server:bootJar --stacktrace
+
+      - name: Contract test - the app's Retrofit client against the running server
+        run: |
+          java -jar server/build/libs/workmate-server.jar --spring.profiles.active=dev > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/actuator/health && break; sleep 2; done
+          WORKMATE_SERVER_URL=http://localhost:8080/ ./gradlew testLiveDebugUnitTest --tests '*ServerContractTest*' --stacktrace
+
+      - name: Docker image
+        run: docker build -f server/Dockerfile -t ghcr.io/${{ github.repository_owner }}/workmate-server:latest .
+
+      - name: Push image to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push ghcr.io/${{ github.repository_owner }}/workmate-server:latest
+
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p results/server-tests results/server-coverage
+          find server/build/test-results app/build/test-results/testLiveDebugUnitTest -name 'TEST-*.xml' -exec cp {} results/server-tests/ \; 2>/dev/null || true
+          cp -r server/build/reports/jacoco/test/. results/server-coverage/ 2>/dev/null || true
+          cp server.log results/ 2>/dev/null || true
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          tot = fail = 0
+          for f in glob.glob("results/server-tests/*.xml"):
+              r = ET.parse(f).getroot(); tot += int(r.get("tests")); fail += int(r.get("failures")) + int(r.get("errors"))
+              for tc in r.iter("testcase"):
+                  for fl in list(tc.findall("failure")) + list(tc.findall("error")):
+                      print("::group::FAILED " + tc.get("classname") + " > " + tc.get("name")); print("\n".join((fl.text or "").splitlines()[:40])); print("::endgroup::")
+          print(f"SERVER TOTAL {tot} tests, {fail} failures")
+          xs = glob.glob("results/server-coverage/*.xml")
+          if xs:
+              r = ET.parse(xs[0]).getroot()
+              for c in r.findall("counter"):
+                  if c.get("type") in ("LINE", "BRANCH"):
+                      m, cv = int(c.get("missed")), int(c.get("covered")); print(f"server {c.get('type')} {100*cv/max(1,m+cv):.1f}%")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: server, path: results/ }
+
   # ------------------------------------------------------------------ static analysis
   quality:
     runs-on: ubuntu-latest
@@ -116,16 +175,24 @@ jobs:
 
   # ------------------------------------------------------------------ end-to-end UI tests on an emulator
   ui-tests:
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build demo app + UI tests
-        run: ./gradlew assembleMockDebug assembleMockDebugAndroidTest --stacktrace
+      - name: Build demo app, live app (pointed at the host machine) and their UI tests
+        run: |
+          ./gradlew assembleMockDebug assembleMockDebugAndroidTest assembleLiveDebug assembleLiveDebugAndroidTest :server:bootJar \
+            -Pworkmate.baseUrl=http://10.0.2.2:8080/ --stacktrace
+
+      - name: Start the server on the host (the emulator reaches it at 10.0.2.2)
+        run: |
+          java -jar server/build/libs/workmate-server.jar --spring.profiles.active=dev > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/actuator/health && break; sleep 2; done
 
       - name: Enable KVM
         run: |
@@ -142,7 +209,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew connectedMockDebugAndroidTest --stacktrace
+          script: |
+            ./gradlew connectedMockDebugAndroidTest --stacktrace
+            ./gradlew connectedLiveDebugAndroidTest -Pworkmate.baseUrl=http://10.0.2.2:8080/ --stacktrace
 
       - name: Collect results
         if: always()
@@ -160,7 +229,7 @@ jobs:
 
   # ------------------------------------------------------------------ publish APKs and results
   publish:
-    needs: [build, quality, ui-tests]
+    needs: [build, server, quality, ui-tests]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:

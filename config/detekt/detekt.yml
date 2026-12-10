@@ -9,7 +9,7 @@ complexity:
     ignoreAnnotated: ['Composable']
   LongParameterList:
     functionThreshold: 10
-    constructorThreshold: 12
+    constructorThreshold: 14      # Hilt constructors list their collaborators
     ignoreDefaultParameters: true
     ignoreAnnotated: ['Composable']
   CyclomaticComplexMethod:
@@ -29,6 +29,8 @@ style:
     active: false
   MaxLineLength:
     maxLineLength: 200
+    excludeRawStrings: true
+    excludePackageStatements: true
   ReturnCount:
     active: false
   ForbiddenComment:
@@ -120,6 +122,8 @@ formatting:
     active: true
   NoTrailingSpaces:
     active: true
+  NoMultipleSpaces:
+    active: false      # aligned trailing comments are intentional
   NoConsecutiveBlankLines:
     active: true
   ImportOrdering:

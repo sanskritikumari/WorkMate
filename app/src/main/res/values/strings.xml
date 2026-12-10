@@ -197,6 +197,7 @@
     <string name="cancellation_waiting">Cancellation waiting to sync</string>
     <string name="server_refused">The server didn\'t accept this request. Fix the details or remove it.</string>
     <string name="leave_title">%1$s leave · %2$s</string>
+    <string name="leave_kind">%1$s leave</string>
     <string name="msg_withdrawn">Request withdrawn</string>
     <string name="msg_cancellation_sent">Cancellation sent</string>
     <string name="msg_removed">Removed</string>

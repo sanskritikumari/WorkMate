@@ -19,6 +19,7 @@ sealed interface UiText {
     data class Plain(val text: String) : UiText
     class Res(@StringRes val id: Int, vararg val args: Any) : UiText
 
+    @Suppress("SpreadOperator")      // forwarding format arguments to getString
     fun resolve(context: Context): String = when (this) {
         is Plain -> text
         is Res -> context.getString(id, *args.map { if (it is UiText) it.resolve(context) else it }.toTypedArray())
@@ -31,6 +32,7 @@ class MessageQueue {
     val flow: Flow<UiText> = channel.receiveAsFlow()
     fun send(message: String) { channel.trySend(UiText.Plain(message)) }
     fun send(message: UiText) { channel.trySend(message) }
+    @Suppress("SpreadOperator")
     fun send(@StringRes id: Int, vararg args: Any) { channel.trySend(UiText.Res(id, *args)) }
 }
 

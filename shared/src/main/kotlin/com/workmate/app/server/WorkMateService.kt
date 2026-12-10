@@ -261,8 +261,8 @@ class WorkMateService(
             .firstOrNull()?.let { return err(422, "EXPENSE_RULE", it.message) }
         val created = ExpenseDto(dto.id, me.id, me.user.name, category.name, dto.amountPaise, dto.date, dto.description.trim(),
             receipt != null, LeaveStatus.PENDING.name, null, time.now().toString())
-        receipt?.let { store.putReceipt(dto.id, it) }
         store.putExpense(created)
+        receipt?.let { store.putReceipt(dto.id, it) }        // after the claim: the receipt row references it
         return ok(created, 201)
     }
 

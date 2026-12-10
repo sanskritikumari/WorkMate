@@ -1,0 +1,34 @@
+# Run the WorkMate server with PostgreSQL locally:  docker compose up --build
+# Then point the live app at it:  ./gradlew installLiveDebug -Pworkmate.baseUrl=http://10.0.2.2:8080/
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: workmate
+      POSTGRES_USER: workmate
+      POSTGRES_PASSWORD: workmate
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workmate"]
+      interval: 5s
+      retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/workmate
+      DATABASE_USER: workmate
+      DATABASE_PASSWORD: workmate
+      JWT_SECRET: local-docker-secret-change-me-0123456789
+      DEMO_DATA: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:

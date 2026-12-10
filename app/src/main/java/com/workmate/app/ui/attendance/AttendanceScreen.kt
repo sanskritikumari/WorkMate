@@ -141,7 +141,8 @@ private fun DayItem(row: DayRow, canFix: Boolean, onFix: () -> Unit) {
                     when (row) {
                         is DayRow.Worked -> {
                             val r = row.record
-                            Text(if (r.checkOut != null) stringResource(R.string.time_range, Format.time(r.checkIn), Format.time(r.checkOut))
+                            val out = r.checkOut
+                            Text(if (out != null) stringResource(R.string.time_range, Format.time(r.checkIn), Format.time(out))
                                 else stringResource(R.string.in_at, Format.time(r.checkIn)), style = MaterialTheme.typography.bodyLarge)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 if (r.mode == WorkMode.OFFICE) Pill(label(r.mode), status.success, status.onSuccess)
@@ -151,7 +152,10 @@ private fun DayItem(row: DayRow, canFix: Boolean, onFix: () -> Unit) {
                                 SyncPill(r.syncState)
                             }
                         }
-                        is DayRow.OnLeave -> Pill(stringResource(R.string.leave_title, label(row.type), "").trimEnd(' ', '·') + if (row.halfDay) stringResource(R.string.half_day_suffix) else "", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                        is DayRow.OnLeave -> Pill(
+                            stringResource(R.string.leave_kind, label(row.type)) + if (row.halfDay) stringResource(R.string.half_day_suffix) else "",
+                            MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                         is DayRow.Holiday -> Text(stringResource(R.string.holiday_row, row.name), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.secondary)
                         is DayRow.Absent -> Text(stringResource(R.string.no_attendance), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
                     }

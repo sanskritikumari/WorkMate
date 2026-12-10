@@ -84,7 +84,11 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
         }
         SectionCard(stringResource(R.string.sync)) {
             Text(
-                if (state.pendingChanges > 0) LocalContext.current.resources.getQuantityString(R.plurals.changes_waiting, state.pendingChanges, state.pendingChanges) else stringResource(R.string.all_synced),
+                if (state.pendingChanges > 0) {
+                    LocalContext.current.resources.getQuantityString(R.plurals.changes_waiting, state.pendingChanges, state.pendingChanges)
+                } else {
+                    stringResource(R.string.all_synced)
+                },
                 style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("sync_status")
             )
             Text(stringResource(R.string.last_sync, state.settings.lastSync?.let { Format.relative(it) } ?: stringResource(R.string.never)), style = MaterialTheme.typography.bodySmall)
