@@ -94,10 +94,12 @@ class ScreenshotTest : IntegrationTestBase() {
                 val tag = n.config.getOrNull(SemanticsProperties.TestTag) ?: "?"
                 val hasLabel = label(n).isNotEmpty()
                 if (!hasLabel) problems += "[$screen] tappable element without a label (tag=$tag, bounds=${n.boundsInRoot})"
+                // Full layout size (a row cut off at the screen edge is still a full-size target) or the
+                // enlarged touch area that Material components add, whichever is bigger
                 val touch = n.touchBoundsInRoot
-                if (touch.width / density < 47.5f || touch.height / density < 47.5f) {
-                    problems += "[$screen] touch target ${(touch.width / density).toInt()}x${(touch.height / density).toInt()} dp is below 48 dp (tag=$tag)"
-                }
+                val w = maxOf(touch.width, n.size.width.toFloat()) / density
+                val h = maxOf(touch.height, n.size.height.toFloat()) / density
+                if (w < 47.5f || h < 47.5f) problems += "[$screen] touch target ${w.toInt()}x${h.toInt()} dp is below 48 dp (tag=$tag)"
             }
             n.children.forEach(::visit)
         }

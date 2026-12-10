@@ -66,9 +66,10 @@ class FeaturesUiTest {
         Demo.launch().use {
             compose.signIn("E1001")
             compose.tag("qa_directory").performClick()
-            compose.waitForTag("person_E2001")
+            compose.waitForTag("person_E1001")                      // Asha: near the top of the A-Z list
             compose.tag("directory_search").performTextReplacement("pune")
             compose.waitGoneTag("person_E1001")
+            compose.waitForTag("person_E2001")
             compose.tag("person_E2001").performClick()
             compose.waitForTag("person_sheet")
             compose.waitForText("Analytics")

@@ -45,7 +45,7 @@ class DemoTour {
             compose.tag("submit_claim").performScrollTo().performClick(); pause(2_500)
             androidx.test.espresso.Espresso.pressBack(); pause()
             tap("qa_calendar", 3_000); androidx.test.espresso.Espresso.pressBack(); pause(800)
-            tap("qa_directory"); type("directory_search", "pune"); tap("person_E2001", 2_500)
+            tap("qa_directory", 2_000); type("directory_search", "pune"); tap("person_E2001", 2_500)
             androidx.test.espresso.Espresso.pressBack(); pause(600); androidx.test.espresso.Espresso.pressBack(); pause(800)
 
             // Hindi, then back to English
