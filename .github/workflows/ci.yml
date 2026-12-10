@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit, integration and ViewModel tests (both flavors) with coverage
-        run: ./gradlew :shared:test :shared:jacocoTestReport testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport -Proborazzi.test.record=true --continue --stacktrace
+        run: ./gradlew :shared:test :shared:jacocoTestReport testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport --continue --stacktrace
 
       - name: Lint and build every variant (mock/live x debug/release, release is R8-shrunk)
         run: ./gradlew lintMockDebug assembleMockDebug assembleLiveDebug assembleMockRelease assembleLiveRelease --stacktrace
@@ -35,7 +35,7 @@ jobs:
         if: always()
         run: |
           mkdir -p results/unit-tests results/coverage results/lint results/apks results/screenshots-jvm
-          cp app/build/outputs/roborazzi/*.png results/screenshots-jvm/ 2>/dev/null || true
+          cp app/build/outputs/screenshots/*.png results/screenshots-jvm/ 2>/dev/null || true
           find app/build/test-results shared/build/test-results -name 'TEST-*.xml' -print0 | while IFS= read -r -d '' x; do
             v=$(basename "$(dirname "$x")"); cp "$x" "results/unit-tests/$v-$(basename "$x" | tr ' ' '_')"
           done

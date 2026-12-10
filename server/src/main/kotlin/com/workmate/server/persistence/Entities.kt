@@ -27,7 +27,7 @@ class UserEntity(
 )
 
 @Entity @Table(name = "holidays")
-class HolidayEntity(@Id var day: LocalDate = LocalDate.MIN, var name: String = "")
+class HolidayEntity(@Id @Column(name = "on_date") var day: LocalDate = LocalDate.MIN, var name: String = "")
 
 @Entity @Table(name = "announcements")
 class AnnouncementEntity(
@@ -43,7 +43,7 @@ class AnnouncementEntity(
 class AttendanceEntity(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
     @Column(name = "user_id") var userId: String = "",
-    var day: LocalDate = LocalDate.MIN,
+    @Column(name = "on_date") var day: LocalDate = LocalDate.MIN,
     @Column(name = "check_in") var checkIn: Instant = Instant.EPOCH,
     @Column(name = "check_out") var checkOut: Instant? = null,
     var mode: String = "OFFICE",
@@ -74,7 +74,7 @@ class RegularizationEntity(
     @Id var id: String = "",
     @Column(name = "employee_id") var employeeId: String = "",
     @Column(name = "employee_name") var employeeName: String = "",
-    var day: LocalDate = LocalDate.MIN,
+    @Column(name = "on_date") var day: LocalDate = LocalDate.MIN,
     @Column(name = "check_in") var checkIn: LocalTime = LocalTime.MIDNIGHT,
     @Column(name = "check_out") var checkOut: LocalTime = LocalTime.MIDNIGHT,
     var reason: String = "",
@@ -91,7 +91,7 @@ class ExpenseEntity(
     @Column(name = "employee_name") var employeeName: String = "",
     var category: String = "",
     @Column(name = "amount_paise") var amountPaise: Long = 0,
-    var day: LocalDate = LocalDate.MIN,
+    @Column(name = "on_date") var day: LocalDate = LocalDate.MIN,
     var description: String = "",
     @Column(name = "has_receipt") var hasReceipt: Boolean = false,
     var status: String = "",

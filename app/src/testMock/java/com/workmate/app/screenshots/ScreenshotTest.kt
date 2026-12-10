@@ -11,7 +11,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import java.io.File
 import com.workmate.app.MainActivity
 import com.workmate.app.integration.IntegrationTestBase
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -25,11 +27,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Renders the real app (real ViewModels and data from the demo backend, fixed clock) on the JVM and
- * saves screenshots: phone light, phone dark, Hindi and tablet. Every screen is also audited for
- * accessibility: anything tappable must have a label and a touch target of at least 48 dp.
- *
- *   ./gradlew recordRoborazziMockDebug      writes the images to app/build/outputs/roborazzi
+ * Renders the real app (real ViewModels and data from the demo backend, fixed clock) on the JVM with
+ * Robolectric's native graphics and saves screenshots: phone light, phone dark, Hindi and tablet.
+ * Every screen is also audited for accessibility: anything tappable must have a label and a touch
+ * target of at least 48 dp. Images go to app/build/outputs/screenshots (published by CI).
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -38,9 +39,12 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest : IntegrationTestBase() {
     @get:Rule val compose = createEmptyComposeRule()
 
+    private var scenario: ActivityScenario<MainActivity>? = null
+
     private fun open(user: String?, block: () -> Unit) {
         if (user != null) runBlocking { auth.login(user, "demo123").getOrThrow(); sync.syncAll() }
         ActivityScenario.launch(MainActivity::class.java).use {
+            scenario = it
             compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(if (user == null) "login_id" else "today_card"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             block()
         }
@@ -52,7 +56,12 @@ class ScreenshotTest : IntegrationTestBase() {
     private fun shoot(name: String) {
         compose.waitForIdle()
         auditAccessibility(name)
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+        scenario!!.onActivity { activity ->
+            val view = activity.window.decorView
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            File("build/outputs/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 
     private fun go(tag: String, waitTag: String) {
