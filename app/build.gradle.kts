@@ -7,6 +7,8 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id("androidx.room")
+    id("androidx.baselineprofile")
+    id("io.github.takahirom.roborazzi")
     jacoco
 }
 
@@ -94,6 +96,12 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+// The generated profile is shared by both flavors (src/main/generated/baselineProfiles)
+baselineProfile {
+    mergeIntoMain = true
+    automaticGenerationDuringBuild = false
+}
+
 // Room's Gradle plugin exports the schema per variant without the flavors racing on one file
 room {
     schemaDirectory("$projectDir/schemas")
@@ -159,6 +167,9 @@ dependencies {
     testImplementation(composeBom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.26.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.26.0")
+    baselineProfile(project(":baselineprofile"))
     testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
 
     androidTestImplementation(composeBom)

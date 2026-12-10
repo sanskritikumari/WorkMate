@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit, integration and ViewModel tests (both flavors) with coverage
-        run: ./gradlew :shared:test :shared:jacocoTestReport testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport --continue --stacktrace
+        run: ./gradlew :shared:test :shared:jacocoTestReport testMockDebugUnitTest testLiveDebugUnitTest createMockDebugUnitTestCoverageReport -Proborazzi.test.record=true --continue --stacktrace
 
       - name: Lint and build every variant (mock/live x debug/release, release is R8-shrunk)
         run: ./gradlew lintMockDebug assembleMockDebug assembleLiveDebug assembleMockRelease assembleLiveRelease --stacktrace
@@ -34,7 +34,8 @@ jobs:
       - name: Collect results
         if: always()
         run: |
-          mkdir -p results/unit-tests results/coverage results/lint results/apks
+          mkdir -p results/unit-tests results/coverage results/lint results/apks results/screenshots-jvm
+          cp app/build/outputs/roborazzi/*.png results/screenshots-jvm/ 2>/dev/null || true
           find app/build/test-results shared/build/test-results -name 'TEST-*.xml' -print0 | while IFS= read -r -d '' x; do
             v=$(basename "$(dirname "$x")"); cp "$x" "results/unit-tests/$v-$(basename "$x" | tr ' ' '_')"
           done
@@ -121,6 +122,7 @@ jobs:
         run: |
           java -jar server/build/libs/workmate-server.jar --spring.profiles.active=dev > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:8080/actuator/health && break; sleep 2; done
+          curl -sf http://localhost:8080/actuator/health || { echo "Server did not start:"; tail -80 server.log; exit 1; }
           WORKMATE_SERVER_URL=http://localhost:8080/ ./gradlew testLiveDebugUnitTest --tests '*ServerContractTest*' --stacktrace
 
       - name: Docker image
@@ -201,6 +203,7 @@ jobs:
         run: |
           java -jar server/build/libs/workmate-server.jar --spring.profiles.active=dev > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:8080/actuator/health && break; sleep 2; done
+          curl -sf http://localhost:8080/actuator/health || { echo "Server did not start:"; tail -80 server.log; exit 1; }
 
       - name: Enable KVM
         run: |
@@ -235,9 +238,60 @@ jobs:
         if: always()
         with: { name: ui-tests, path: results/ }
 
+  # ------------------------------------------------------------------ startup performance (Baseline Profile + Macrobenchmark)
+  performance:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Generate the Baseline Profile, then benchmark cold start with and without it (API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            ./gradlew :app:generateMockReleaseBaselineProfile -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR --stacktrace
+            ./gradlew :baselineprofile:connectedMockBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR --stacktrace
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p results/performance
+          find app/src -path '*generated/baselineProfiles*' -name '*.txt' -exec cp {} results/performance/ \; || true
+          find baselineprofile/build/outputs -name '*benchmarkData.json' -exec cp {} results/performance/ \; || true
+          python3 - <<'PY'
+          import glob, json
+          lines = []
+          for f in glob.glob("results/performance/*benchmarkData.json"):
+              for b in json.load(open(f))["benchmarks"]:
+                  for metric, v in b["metrics"].items():
+                      lines.append(f"{b['name']:<32} {metric:<28} median {v['median']:8.1f}  min {v['minimum']:8.1f}  max {v['maximum']:8.1f}")
+                  for metric, v in b.get("sampledMetrics", {}).items():
+                      lines.append(f"{b['name']:<32} {metric:<28} P50 {v.get('P50', 0):8.1f}  P90 {v.get('P90', 0):8.1f}  P99 {v.get('P99', 0):8.1f}")
+          for f in glob.glob("results/performance/*.txt"):
+              lines.append(f"{f.split('/')[-1]}: {sum(1 for _ in open(f))} rules")
+          open("results/performance/SUMMARY.txt", "w").write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: performance, path: results/ }
+
   # ------------------------------------------------------------------ publish APKs and results
   publish:
-    needs: [build, server, quality, ui-tests]
+    needs: [build, server, quality, ui-tests, performance]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:

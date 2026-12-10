@@ -23,7 +23,7 @@ create table holidays (
 create table announcements (
     id           varchar(64)  primary key,
     title        varchar(200) not null,
-    body         text         not null,
+    body         varchar      not null,
     author       varchar(100) not null,
     published_at timestamp with time zone not null,
     pinned       boolean      not null default false
@@ -91,7 +91,7 @@ create index idx_expense_employee on expenses (employee_id);
 
 create table receipts (
     expense_id  varchar(64) primary key references expenses (id) on delete cascade,
-    jpeg_base64 text        not null
+    jpeg_base64 varchar     not null
 );
 
 create table refresh_tokens (

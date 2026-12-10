@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,15 +100,12 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
         }
         SectionCard(stringResource(R.string.security_appearance)) {
             val lockAvailable = remember { canUseAppLock(activity) }
-            SettingRow(stringResource(R.string.app_lock), stringResource(if (lockAvailable) R.string.app_lock_on else R.string.app_lock_unavailable)) {
-                Switch(
-                    checked = state.settings.biometricLock, enabled = lockAvailable || state.settings.biometricLock,
-                    onCheckedChange = { on ->
-                        if (on) showUnlockPrompt(activity, activity.getString(R.string.lock_enable_title), onSuccess = { vm.setBiometric(true) })
-                        else vm.setBiometric(false)
-                    },
-                    modifier = Modifier.testTag("biometric_switch")
-                )
+            SwitchRow(
+                stringResource(R.string.app_lock), stringResource(if (lockAvailable) R.string.app_lock_on else R.string.app_lock_unavailable),
+                checked = state.settings.biometricLock, enabled = lockAvailable || state.settings.biometricLock, tag = "biometric_switch"
+            ) { on ->
+                if (on) showUnlockPrompt(activity, activity.getString(R.string.lock_enable_title), onSuccess = { vm.setBiometric(true) })
+                else vm.setBiometric(false)
             }
             HorizontalDivider()
             Text(stringResource(R.string.theme), style = MaterialTheme.typography.bodyLarge)
@@ -130,12 +129,10 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
         if (state.demo) {
             SectionCard(stringResource(R.string.demo_controls), modifier = Modifier.testTag("demo_controls")) {
                 Text(stringResource(R.string.demo_intro), style = MaterialTheme.typography.bodySmall)
-                SettingRow(stringResource(R.string.demo_at_office), stringResource(R.string.demo_at_office_body)) {
-                    Switch(state.atOffice, vm::setAtOffice, modifier = Modifier.testTag("demo_at_office"))
-                }
-                SettingRow(stringResource(R.string.demo_offline), stringResource(R.string.demo_offline_body)) {
-                    Switch(state.offline, vm::setOffline, modifier = Modifier.testTag("demo_offline"))
-                }
+                SwitchRow(stringResource(R.string.demo_at_office), stringResource(R.string.demo_at_office_body), state.atOffice, tag = "demo_at_office",
+                    onChange = vm::setAtOffice)
+                SwitchRow(stringResource(R.string.demo_offline), stringResource(R.string.demo_offline_body), state.offline, tag = "demo_offline",
+                    onChange = vm::setOffline)
                 TextButton(onClick = { confirmReset = true }, modifier = Modifier.testTag("demo_reset")) { Text(stringResource(R.string.demo_reset)) }
             }
         }
@@ -172,13 +169,17 @@ private fun Detail(label: String, value: String) {
     }
 }
 
+/** The whole row is one switch for TalkBack ("App lock, switch, off") and one big touch target. */
 @Composable
-private fun SettingRow(title: String, subtitle: String, control: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+private fun SwitchRow(title: String, subtitle: String, checked: Boolean, enabled: Boolean = true, tag: String, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).testTag(tag)
+    ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        control()
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }

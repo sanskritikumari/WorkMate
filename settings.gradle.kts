@@ -16,3 +16,4 @@ rootProject.name = "WorkMate"
 include(":app")
 include(":shared")
 include(":server")
+include(":baselineprofile")

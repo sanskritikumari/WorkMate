@@ -44,6 +44,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workmate.app.core.model.LeaveType
@@ -95,9 +97,12 @@ fun ApplyLeaveScreen(onDone: () -> Unit, vm: ApplyLeaveViewModel = hiltViewModel
                     DateButton(stringResource(R.string.from), state.from, Modifier.weight(1f).testTag("from_date")) { picking = "from" }
                     DateButton(stringResource(R.string.to), state.to, Modifier.weight(1f).testTag("to_date"), enabled = !state.halfDay) { picking = "to" }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().toggleable(state.halfDay, role = Role.Switch, onValueChange = vm::setHalfDay).testTag("half_day")
+                ) {
                     Text(stringResource(R.string.half_day), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = state.halfDay, onCheckedChange = vm::setHalfDay, modifier = Modifier.testTag("half_day"))
+                    Switch(checked = state.halfDay, onCheckedChange = null)
                 }
                 Text(stringResource(R.string.working_days, Format.number(state.days)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("days_count"))
             }
