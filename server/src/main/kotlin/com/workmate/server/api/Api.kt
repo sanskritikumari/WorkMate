@@ -102,11 +102,11 @@ class ErrorHandling {
 
     /** Two people changed the same request at the same moment: the second one loses, like any other conflict. */
     @ExceptionHandler(OptimisticLockingFailureException::class)
-    fun conflict(e: OptimisticLockingFailureException) =
+    fun conflict() =
         ResponseEntity.status(409).body(ErrorDto("CONCURRENT_UPDATE", "This request was changed by someone else just now. Refresh and try again."))
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
-    fun unreadable(e: HttpMessageNotReadableException) = ResponseEntity.status(400).body(ErrorDto("BAD_REQUEST", "Malformed JSON body"))
+    fun unreadable() = ResponseEntity.status(400).body(ErrorDto("BAD_REQUEST", "Malformed JSON body"))
 
     @ExceptionHandler(NoResourceFoundException::class)
     fun notFound(e: NoResourceFoundException) = ResponseEntity.status(404).body(ErrorDto("NOT_FOUND", "No route for ${e.resourcePath}"))

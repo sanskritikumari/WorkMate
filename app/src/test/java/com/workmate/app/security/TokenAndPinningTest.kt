@@ -4,7 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.workmate.app.core.model.Role
 import com.workmate.app.core.model.User
 import com.workmate.app.core.network.AuthInterceptor
-import com.workmate.app.core.network.TokenAuthenticator
+import com.workmate.app.core.network.TokenRefreshInterceptor
 import com.workmate.app.core.network.TokenResponse
 import com.workmate.app.core.security.NetworkSecurity
 import com.workmate.app.core.security.RootDetector
@@ -78,8 +78,8 @@ class TokenAndPinningTest {
         val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { tmp.newFile("session.preferences_pb").also { it.delete() } })
         session = SessionStore(store, cipher, json)
         runBlocking { session.save("old-access", User("E1", "Test User", "t@x", Role.EMPLOYEE, "Dev", "Eng", null), "rt-1") }
-        val auth = TokenAuthenticator(session, json, { client }, server.url("/").toString())
-        client = OkHttpClient.Builder().addInterceptor(AuthInterceptor(session)).authenticator(auth).build()
+        val refresh = TokenRefreshInterceptor(session, json, { client }, server.url("/").toString())
+        client = OkHttpClient.Builder().addInterceptor(AuthInterceptor(session)).addInterceptor(refresh).build()
     }
 
     @After fun tearDown() { server.shutdown(); scope.cancel() }

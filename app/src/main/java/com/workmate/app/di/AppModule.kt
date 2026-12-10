@@ -2,7 +2,7 @@ package com.workmate.app.di
 
 import com.workmate.app.BuildConfig
 import com.workmate.app.core.network.AuthInterceptor
-import com.workmate.app.core.network.TokenAuthenticator
+import com.workmate.app.core.network.TokenRefreshInterceptor
 import com.workmate.app.core.network.WorkMateApi
 import com.workmate.app.core.notify.AndroidNotifier
 import com.workmate.app.core.notify.Notifier
@@ -69,16 +69,16 @@ object NetworkModule {
     @Provides @Singleton
     fun okHttp(
         auth: AuthInterceptor,
-        authenticator: TokenAuthenticator,
+        refresh: TokenRefreshInterceptor,
         security: com.workmate.app.core.security.NetworkSecurity,
         @BackendInterceptors backend: Set<@JvmSuppressWildcards Interceptor>
     ): OkHttpClient =
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
-            .authenticator(authenticator)                             // 401 → refresh the token once, retry
             .apply { security.certificatePinner()?.let(::certificatePinner) }
-            .addInterceptor(auth)                                     // first: adds the token
+            .addInterceptor(auth)                                     // adds the access token
+            .addInterceptor(refresh)                                  // 401 → refresh the token once, retry
             .apply { backend.forEach { addInterceptor(it) } }         // demo flavor: answers from MockBackend
             .apply {
                 if (BuildConfig.DEBUG) addInterceptor(HttpLoggingInterceptor().apply {

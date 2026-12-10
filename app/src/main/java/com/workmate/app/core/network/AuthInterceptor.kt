@@ -6,7 +6,7 @@ import okhttp3.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Adds "Authorization: Bearer <token>" to every request. Expired tokens are handled by [TokenAuthenticator]. */
+/** Adds "Authorization: Bearer <token>" to every request. Expired tokens are handled by [TokenRefreshInterceptor]. */
 @Singleton
 class AuthInterceptor @Inject constructor(private val session: SessionStore) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {

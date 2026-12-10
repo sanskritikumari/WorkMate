@@ -55,6 +55,7 @@ class WorkMateServerApplication {
         WorkMateService(store, time, { raw, hash -> encoder.matches(raw, hash) }, issuer)
 }
 
+@Suppress("SpreadOperator")      // Spring Boot's own entry-point idiom
 fun main(args: Array<String>) {
     runApplication<WorkMateServerApplication>(*args)
 }

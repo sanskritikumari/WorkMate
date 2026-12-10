@@ -77,8 +77,6 @@ import com.workmate.app.ui.components.SyncPill
 import com.workmate.app.ui.components.label
 import com.workmate.app.ui.theme.LocalStatusColors
 import com.workmate.app.ui.theme.NumberStyle
-import java.time.LocalDate
-import java.time.LocalTime
 
 /** Where Home's quick actions and cards can take the user. */
 data class HomeNavigation(
@@ -123,7 +121,8 @@ fun HomeScreen(
     }
 
     val user = state.user ?: return
-    val greeting = when (LocalTime.now().hour) {
+    val local = state.now.atZone(java.time.ZoneId.systemDefault())
+    val greeting = when (local.hour) {
         in 5..11 -> R.string.greeting_morning
         in 12..16 -> R.string.greeting_afternoon
         else -> R.string.greeting_evening
@@ -138,7 +137,7 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(greeting, user.firstName), style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.semantics { heading() }.testTag("greeting"))
-                    Text("${Format.day(LocalDate.now())} · ${user.designation}", style = MaterialTheme.typography.bodyMedium,
+                    Text("${Format.day(local.toLocalDate())} · ${user.designation}", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (state.syncing) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -200,7 +199,7 @@ fun HomeScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(a.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${a.author} · ${Format.relative(a.publishedAt)}", style = MaterialTheme.typography.bodySmall,
+                            Text("${a.author} · ${Format.relative(a.publishedAt, state.now)}", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (!read) Box(Modifier.size(8.dp).semantics { contentDescription = unread }) {

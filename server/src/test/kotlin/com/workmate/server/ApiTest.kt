@@ -19,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import org.springframework.http.MediaType
@@ -29,8 +28,8 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import org.testcontainers.containers.PostgreSQLContainer
-import org.testcontainers.junit.jupiter.Container
-import org.testcontainers.junit.jupiter.Testcontainers
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -41,11 +40,20 @@ import java.util.concurrent.TimeUnit
  */
 @SpringBootTest(properties = ["workmate.demo-data=true", "workmate.jwt-secret=test-secret-0123456789abcdef0123456789"])
 @AutoConfigureMockMvc
-@Testcontainers
 class ApiTest {
     companion object {
-        @Container @ServiceConnection @JvmStatic
-        val postgres = PostgreSQLContainer("postgres:16-alpine")
+        /** CI provides PostgreSQL as a service container (TEST_DATABASE_URL); locally Testcontainers starts one. */
+        private val external: String? = System.getenv("TEST_DATABASE_URL")
+        private val container: PostgreSQLContainer<*>? by lazy {
+            if (external == null) PostgreSQLContainer("postgres:16-alpine").also { it.start() } else null
+        }
+
+        @JvmStatic @DynamicPropertySource
+        fun database(registry: DynamicPropertyRegistry) {
+            registry.add("spring.datasource.url") { external ?: container!!.jdbcUrl }
+            registry.add("spring.datasource.username") { if (external != null) System.getenv("TEST_DATABASE_USER") ?: "workmate" else container!!.username }
+            registry.add("spring.datasource.password") { if (external != null) System.getenv("TEST_DATABASE_PASSWORD") ?: "workmate" else container!!.password }
+        }
     }
 
     @TestConfiguration
