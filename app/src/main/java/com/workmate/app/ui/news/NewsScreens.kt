@@ -43,7 +43,6 @@ import androidx.lifecycle.viewModelScope
 import com.workmate.app.core.model.Announcement
 import com.workmate.app.data.AnnouncementRepository
 import com.workmate.app.ui.components.EmptyState
-import com.workmate.app.ui.components.Format
 import com.workmate.app.ui.components.SectionCard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted

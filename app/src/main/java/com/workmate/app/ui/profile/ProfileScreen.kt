@@ -50,7 +50,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.workmate.app.core.security.ThemeMode
-import com.workmate.app.ui.components.Format
 import com.workmate.app.ui.components.SectionCard
 import com.workmate.app.ui.components.ShowMessages
 import com.workmate.app.ui.lock.canUseAppLock
