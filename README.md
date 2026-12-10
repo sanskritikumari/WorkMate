@@ -229,12 +229,13 @@ Everything below runs on every push in [GitHub Actions](.github/workflows/ci.yml
 **Performance:**
 
 - **Baseline Profile:** a profile of 25,325 rules is generated on an emulator and shipped in the app (`app/src/main/baseline-prof.txt`). Cold start is benchmarked with and without it on every push.
-- **Emulator timings are noisy and only indicative.** CI emulators share CPUs and render in software. Two runs measured:
+- **Emulator timings are noisy and only indicative.** CI emulators share CPUs and render in software. Three runs measured:
 
   | Run | Without profile (median) | With profile (median) |
   |---|---|---|
   | 1 | 681 ms | 631 ms |
   | 2 | 1100 ms | 1134 ms (no improvement) |
+  | 3 | 785 ms | 757 ms |
 
   Measure on a real phone for real figures.
 - **Debug builds** run LeakCanary and StrictMode (disk and network on the main thread, leaked closeables, cursors and activities).
