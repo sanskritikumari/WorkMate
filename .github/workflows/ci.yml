@@ -89,7 +89,7 @@ jobs:
               print(head); print("\n".join(out))
           PY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: build, path: results/ }
 
@@ -110,7 +110,7 @@ jobs:
           mkdir -p results/detekt
           cp build/reports/detekt/* results/detekt/ 2>/dev/null || true
           cat build/reports/detekt/detekt.txt 2>/dev/null | head -150 || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: quality, path: results/ }
 
@@ -154,7 +154,7 @@ jobs:
           done
           ls -R results
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: ui-tests, path: results/ }
 
