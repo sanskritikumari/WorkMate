@@ -10,7 +10,14 @@ WorkMate is an employee self-service system for a large services company. It has
   - Managers approve all of these requests from one inbox and see who is working today.
 - **A Spring Boot server** (Kotlin, PostgreSQL, JWT) that runs **the same business rules as the app**: both are built from one shared Kotlin module.
 
-> Final project for the Wipro mobile (Android) training programme.
+> Final project by **Sanskriti Kumari** for the Wipro mobile (Android) training programme.
+
+**Submission documents** (in [`docs/submission`](docs/submission)):
+
+| Document | PDF | Editable |
+|---|---|---|
+| Project report (10 pages) | [WorkMate Project Report.pdf](docs/submission/WorkMate%20Project%20Report.pdf) | [Word (.docx)](docs/submission/WorkMate%20Project%20Report.docx) |
+| Presentation (12 slides, with speaker notes) | [WorkMate Presentation.pdf](docs/submission/WorkMate%20Presentation.pdf) | [PowerPoint (.pptx)](docs/submission/WorkMate%20Presentation.pptx) |
 
 <p align="center"><img src="docs/demo/workmate-demo.gif" width="300" alt="WorkMate demo"><br>
 <a href="docs/demo/workmate-demo.mp4">Full demo video (1.5 min)</a>: recorded automatically on an emulator by CI</p>
