@@ -95,9 +95,9 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-// The generated profile is shared by both flavors (src/main/generated/baselineProfiles)
+// Generated for the demo build (src/mockRelease/generated/baselineProfiles) by CI's performance job
 baselineProfile {
-    mergeIntoMain = true
+    mergeIntoMain = false
     automaticGenerationDuringBuild = false
 }
 
