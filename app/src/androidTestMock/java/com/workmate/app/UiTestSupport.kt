@@ -61,6 +61,7 @@ fun ComposeTestRule.signIn(id: String) {
     tag("login_password").performTextReplacement("demo123")
     tag("login_button").performClick()
     waitForTag("nav_home")
+    waitForTag("quick_actions")          // Home has loaded the signed-in user
 }
 
 /** Saves a screenshot to the test-storage output (collected by CI as an artifact). */

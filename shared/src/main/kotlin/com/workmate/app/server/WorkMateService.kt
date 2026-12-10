@@ -56,6 +56,9 @@ class WorkMateService(
 
     private val random = SecureRandom()
 
+    /** Millisecond precision: what every database stores, so a retried request returns identical data. */
+    private fun now(): Instant = time.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
+
     // ------------------------------------------------------------------ auth
 
     fun login(req: LoginRequest): ApiResult<LoginResponse> {
@@ -150,7 +153,7 @@ class WorkMateService(
         val created = LeaveRequestDto(
             id = dto.id, employeeId = me.id, employeeName = me.user.name, type = type.name, from = dto.from, to = dto.to,
             halfDay = dto.halfDay, days = LeaveRules.workingDays(from, to, dto.halfDay, holidays()),
-            reason = dto.reason.trim(), status = LeaveStatus.PENDING.name, appliedAt = time.now().toString()
+            reason = dto.reason.trim(), status = LeaveStatus.PENDING.name, appliedAt = now().toString()
         )
         store.putLeave(created)
         return ok(created, 201)
@@ -222,7 +225,7 @@ class WorkMateService(
             store.leavesOf(setOf(me.id)).map { it.toModel() }, store.regularizationsOf(setOf(me.id)).map { it.toModel() }, time.zone()
         ).firstOrNull()?.let { return err(422, "REGULARIZATION_RULE", it.message) }
         val created = RegularizationDto(dto.id, me.id, me.user.name, dto.date, dto.checkIn, dto.checkOut, dto.reason.trim(),
-            LeaveStatus.PENDING.name, null, time.now().toString())
+            LeaveStatus.PENDING.name, null, now().toString())
         store.putRegularization(created)
         return ok(created, 201)
     }
@@ -260,7 +263,7 @@ class WorkMateService(
         ExpenseRules.validate(ExpenseInput(category, dto.amountPaise, date, dto.description, receipt != null), time.today())
             .firstOrNull()?.let { return err(422, "EXPENSE_RULE", it.message) }
         val created = ExpenseDto(dto.id, me.id, me.user.name, category.name, dto.amountPaise, dto.date, dto.description.trim(),
-            receipt != null, LeaveStatus.PENDING.name, null, time.now().toString())
+            receipt != null, LeaveStatus.PENDING.name, null, now().toString())
         store.putExpense(created)
         receipt?.let { store.putReceipt(dto.id, it) }        // after the claim: the receipt row references it
         return ok(created, 201)

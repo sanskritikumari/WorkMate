@@ -37,7 +37,7 @@ class StartupBenchmark {
         packageName = PACKAGE,
         metrics = listOf(FrameTimingMetric()),
         compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
-        startupMode = StartupMode.WARM,
+        startupMode = null,                       // the app is opened in setupBlock; only navigation is measured
         iterations = 3,
         setupBlock = { pressHome(); startActivityAndWait(); signInIfNeeded() }
     ) { dailyJourney() }

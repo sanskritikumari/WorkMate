@@ -38,6 +38,11 @@ import org.robolectric.annotation.GraphicsMode
 @Config(application = HiltTestApplication::class, sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class ScreenshotTest : IntegrationTestBase() {
     @get:Rule val compose = createEmptyComposeRule()
+    private val originalZone = java.util.TimeZone.getDefault()
+
+    /** The demo office is in India: show times as people there would see them. */
+    @org.junit.Before fun officeTimeZone() = java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"))
+    @org.junit.After fun restoreTimeZone() = java.util.TimeZone.setDefault(originalZone)
 
     private var scenario: ActivityScenario<MainActivity>? = null
 
@@ -69,19 +74,25 @@ class ScreenshotTest : IntegrationTestBase() {
         waitFor(waitTag)
     }
 
-    /** A small accessibility audit over the merged semantics tree, like Accessibility Scanner does. */
+    /**
+     * A small accessibility audit, like Accessibility Scanner: every visible, enabled, tappable element
+     * needs something to announce (its own or its children's text or description) and a 48 dp target.
+     */
     private fun auditAccessibility(screen: String) {
-        val density = compose.onRoot().fetchSemanticsNode().layoutInfo.density.density
+        val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val density = root.layoutInfo.density.density
         val problems = mutableListOf<String>()
-        fun label(n: SemanticsNode): String =
+        fun ownLabel(n: SemanticsNode): String =
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
                 n.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()).joinToString(" ").trim()
+        fun label(n: SemanticsNode): String = (listOf(ownLabel(n)) + n.children.map { label(it) }).joinToString(" ").trim()
         fun visit(n: SemanticsNode) {
             val clickable = n.config.getOrNull(SemanticsActions.OnClick) != null
             val disabled = n.config.contains(SemanticsProperties.Disabled)
-            if (clickable && !disabled) {
+            val visible = n.boundsInRoot.width > 0f && n.boundsInRoot.height > 0f
+            if (clickable && !disabled && visible) {
                 val tag = n.config.getOrNull(SemanticsProperties.TestTag) ?: "?"
-                val hasLabel = label(n).isNotEmpty() || n.children.any { label(it).isNotEmpty() }
+                val hasLabel = label(n).isNotEmpty()
                 if (!hasLabel) problems += "[$screen] tappable element without a label (tag=$tag, bounds=${n.boundsInRoot})"
                 val touch = n.touchBoundsInRoot
                 if (touch.width / density < 47.5f || touch.height / density < 47.5f) {
@@ -90,7 +101,7 @@ class ScreenshotTest : IntegrationTestBase() {
             }
             n.children.forEach(::visit)
         }
-        visit(compose.onRoot().fetchSemanticsNode())
+        visit(root)
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 

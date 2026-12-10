@@ -73,8 +73,11 @@ class HomeViewModel @Inject constructor(
     rootDetector: com.workmate.app.core.security.RootDetector
 ) : ViewModel() {
 
-    /** Shown as a warning banner; computed once (file checks). */
-    val rooted: Boolean = runCatching { rootDetector.isProbablyRooted() }.getOrDefault(false)
+    /**
+     * Warning banner for rooted phones; computed once (file checks). Only in the live build: the demo
+     * holds no real data, and emulators (where demos and CI run) always look rooted.
+     */
+    val rooted: Boolean = !com.workmate.app.BuildConfig.DEMO_MODE && runCatching { rootDetector.isProbablyRooted() }.getOrDefault(false)
 
     val messages = MessageQueue()
 

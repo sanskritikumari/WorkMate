@@ -221,13 +221,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            ./gradlew connectedMockDebugAndroidTest --stacktrace
+            ./gradlew connectedMockDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.workmate.app.DemoTour --stacktrace
             ./gradlew connectedLiveDebugAndroidTest -Pworkmate.baseUrl=http://10.0.2.2:8080/ --stacktrace
+            ./tools/record-demo.sh
 
       - name: Collect results
         if: always()
         run: |
           mkdir -p results/screenshots results/ui-tests
+          cp server.log results/ 2>/dev/null || true
           find app/build/outputs -path '*additional_output*' -name '*.png' -exec cp {} results/screenshots/ \; || true
           find app/build/outputs/androidTest-results -name 'TEST-*.xml' -print0 | while IFS= read -r -d '' x; do
             cp "$x" "results/ui-tests/$(basename "$x" | tr ' ' '_')"
