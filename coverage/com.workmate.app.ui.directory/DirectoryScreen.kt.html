@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DirectoryScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.directory</a> &gt; <span class="el_source">DirectoryScreen.kt</span></div><h1>DirectoryScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.directory
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.R
+import com.workmate.app.core.model.Person
+import com.workmate.app.data.DirectoryRepository
+import com.workmate.app.ui.components.EmptyState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+<span class="nc" id="L72">data class DirectoryUiState(val query: String = &quot;&quot;, val people: List&lt;Person&gt; = emptyList(), val total: Int = 0)</span>
+
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+@HiltViewModel
+<span class="nc" id="L76">class DirectoryViewModel @Inject constructor(private val repo: DirectoryRepository) : ViewModel() {</span>
+<span class="nc" id="L77">    val query = MutableStateFlow(&quot;&quot;)</span>
+<span class="nc" id="L78">    val state: StateFlow&lt;DirectoryUiState&gt; = combine(</span>
+<span class="nc" id="L79">        query, query.debounce(150).flatMapLatest { repo.search(it) }, repo.observeCount()</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">    ) { q, people, total -&gt; DirectoryUiState(q, people, total) }</span>
+<span class="nc" id="L81">        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DirectoryUiState())</span>
+
+<span class="nc bnc" id="L83" title="All 2 branches missed.">    init { viewModelScope.launch { repo.refresh() } }</span>
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+<span class="nc bnc" id="L88" title="All 20 branches missed.">fun DirectoryScreen(onBack: () -&gt; Unit, vm: DirectoryViewModel = hiltViewModel()) {</span>
+<span class="nc" id="L89">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L90">    val query by vm.query.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L91">    var selected by remember { mutableStateOf&lt;Person?&gt;(null) }</span>
+
+<span class="nc" id="L93">    Column(Modifier.fillMaxSize()) {</span>
+<span class="nc bnc" id="L94" title="All 8 branches missed.">        TopAppBar(title = { Text(stringResource(R.string.directory_title)) },</span>
+<span class="nc bnc" id="L95" title="All 16 branches missed.">            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } })</span>
+<span class="nc" id="L96">        OutlinedTextField(</span>
+<span class="nc" id="L97">            value = query, onValueChange = { vm.query.value = it.take(40) }, singleLine = true,</span>
+<span class="nc bnc" id="L98" title="All 16 branches missed.">            leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text(stringResource(R.string.directory_search)) },</span>
+<span class="nc" id="L99">            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag(&quot;directory_search&quot;)</span>
+        )
+<span class="nc" id="L101">        LazyColumn(Modifier.fillMaxSize().testTag(&quot;directory_list&quot;), contentPadding = PaddingValues(16.dp)) {</span>
+<span class="nc bnc" id="L102" title="All 10 branches missed.">            if (state.total == 0) item { EmptyState(Icons.Outlined.PersonSearch, stringResource(R.string.directory_title), stringResource(R.string.directory_offline)) }</span>
+<span class="nc bnc" id="L103" title="All 10 branches missed.">            else if (state.people.isEmpty()) item { EmptyState(Icons.Outlined.PersonSearch, stringResource(R.string.directory_empty, query), &quot;&quot;) }</span>
+<span class="nc" id="L104">            items(state.people, key = { it.id }) { p -&gt;</span>
+                Row(
+<span class="nc" id="L106">                    Modifier.fillMaxWidth().clickable { selected = p }.padding(vertical = 10.dp).semantics(mergeDescendants = true) {}.testTag(&quot;person_${p.id}&quot;),</span>
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Avatar(p)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, style = MaterialTheme.typography.titleMedium)
+                        Text(&quot;${p.designation} · ${p.department}&quot;, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(p.location, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                HorizontalDivider()
+            }
+<span class="nc" id="L119">        }</span>
+<span class="nc" id="L120">    }</span>
+
+<span class="nc bnc" id="L122" title="All 12 branches missed.">    selected?.let { p -&gt; ModalBottomSheet(onDismissRequest = { selected = null }) { PersonDetails(p) } }</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L126" title="All 4 branches missed.">private fun Avatar(p: Person, size: Int = 44) {</span>
+<span class="nc bnc" id="L127" title="All 4 branches missed.">    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(size.dp)) {</span>
+<span class="nc bnc" id="L128" title="All 6 branches missed.">        Box(contentAlignment = Alignment.Center) { Text(p.initials, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer) }</span>
+<span class="nc" id="L129">    }</span>
+<span class="nc" id="L130">}</span>
+
+@Composable
+<span class="nc bnc" id="L133" title="All 2 branches missed.">private fun PersonDetails(p: Person) {</span>
+<span class="nc" id="L134">    val context = LocalContext.current</span>
+<span class="nc" id="L135">    fun open(intent: Intent) = try { context.startActivity(intent) } catch (ignored: ActivityNotFoundException) { }</span>
+<span class="nc" id="L136">    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp).testTag(&quot;person_sheet&quot;), verticalArrangement = Arrangement.spacedBy(12.dp)) {</span>
+<span class="nc" id="L137">        Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L138">            Avatar(p, 56)</span>
+<span class="nc" id="L139">            Spacer(Modifier.width(16.dp))</span>
+<span class="nc" id="L140">            Column {</span>
+<span class="nc" id="L141">                Text(p.name, style = MaterialTheme.typography.titleLarge)</span>
+<span class="nc" id="L142">                Text(&quot;${p.designation} · ${p.id}&quot;, style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L143">            }</span>
+<span class="nc" id="L144">        }</span>
+<span class="nc" id="L145">        Detail(stringResource(R.string.department), p.department)</span>
+<span class="nc" id="L146">        Detail(stringResource(R.string.location), p.location)</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">        p.managerName?.let { Detail(stringResource(R.string.reports_to), it) }</span>
+<span class="nc" id="L148">        Detail(stringResource(R.string.email), p.email)</span>
+<span class="nc" id="L149">        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L150">            Button(onClick = { open(Intent(Intent.ACTION_DIAL, Uri.parse(&quot;tel:&quot; + p.phone.replace(&quot; &quot;, &quot;&quot;)))) }, modifier = Modifier.weight(1f).testTag(&quot;call_button&quot;)) {</span>
+<span class="nc bnc" id="L151" title="All 8 branches missed.">                Icon(Icons.Outlined.Call, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.call))</span>
+<span class="nc" id="L152">            }</span>
+<span class="nc" id="L153">            OutlinedButton(onClick = { open(Intent(Intent.ACTION_SENDTO, Uri.parse(&quot;mailto:&quot; + p.email))) }, modifier = Modifier.weight(1f)) {</span>
+<span class="nc bnc" id="L154" title="All 8 branches missed.">                Icon(Icons.Outlined.Email, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.email))</span>
+<span class="nc" id="L155">            }</span>
+<span class="nc" id="L156">        }</span>
+<span class="nc" id="L157">    }</span>
+<span class="nc" id="L158">}</span>
+
+@Composable
+<span class="nc bnc" id="L161" title="All 14 branches missed.">private fun Detail(label: String, value: String) {</span>
+<span class="nc" id="L162">    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {</span>
+<span class="nc" id="L163">        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))</span>
+<span class="nc" id="L164">        Text(value, style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L165">    }</span>
+<span class="nc bnc" id="L166" title="All 2 branches missed.">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

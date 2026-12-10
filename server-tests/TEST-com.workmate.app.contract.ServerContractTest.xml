@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.contract.ServerContractTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:13:05" hostname="runnervm5g69j" time="3.383">
+  <properties/>
+  <testcase name="employee and manager - leave round trip with idempotent create and 409 on second decision" classname="com.workmate.app.contract.ServerContractTest" time="2.327"/>
+  <testcase name="corrections, expenses with receipts, directory, calendar" classname="com.workmate.app.contract.ServerContractTest" time="0.791"/>
+  <testcase name="auth - login, me, refresh rotation, logout" classname="com.workmate.app.contract.ServerContractTest" time="0.264"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

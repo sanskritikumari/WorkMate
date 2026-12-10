@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.rules.RegularizationRulesTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:11" hostname="runnervm5g69j" time="0.028">
+  <properties/>
+  <testcase name="times must make sense" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.007"/>
+  <testcase name="today and future are refused" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.002"/>
+  <testcase name="reason is required" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.001"/>
+  <testcase name="only the last 30 days" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.004"/>
+  <testcase name="a missed past working day can be corrected" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.0"/>
+  <testcase name="weekends and holidays are refused" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.001"/>
+  <testcase name="full-day approved leave blocks a correction, half day does not" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.003"/>
+  <testcase name="correcting to the same times is pointless" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.003"/>
+  <testcase name="one pending correction per date" classname="com.workmate.app.rules.RegularizationRulesTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

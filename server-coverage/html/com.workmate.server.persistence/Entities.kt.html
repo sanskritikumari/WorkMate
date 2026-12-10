@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Entities.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">server</a> &gt; <a href="index.source.html" class="el_package">com.workmate.server.persistence</a> &gt; <span class="el_source">Entities.kt</span></div><h1>Entities.kt</h1><pre class="source lang-java linenums">package com.workmate.server.persistence
+
+import jakarta.persistence.Column
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.Table
+import jakarta.persistence.Version
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+<span class="fc" id="L14">@Entity @Table(name = &quot;users&quot;)</span>
+<span class="fc" id="L15">class UserEntity(</span>
+<span class="pc" id="L16">    @Id var id: String = &quot;&quot;,</span>
+<span class="pc" id="L17">    var name: String = &quot;&quot;,</span>
+<span class="pc" id="L18">    var email: String = &quot;&quot;,</span>
+<span class="pc" id="L19">    var role: String = &quot;EMPLOYEE&quot;,</span>
+<span class="pc" id="L20">    var designation: String = &quot;&quot;,</span>
+<span class="pc" id="L21">    var department: String = &quot;&quot;,</span>
+<span class="pc" id="L22">    @Column(name = &quot;manager_id&quot;) var managerId: String? = null,</span>
+<span class="pc" id="L23">    @Column(name = &quot;manager_name&quot;) var managerName: String? = null,</span>
+<span class="pc" id="L24">    var phone: String = &quot;&quot;,</span>
+<span class="pc" id="L25">    var location: String = &quot;&quot;,</span>
+<span class="pc" id="L26">    @Column(name = &quot;password_hash&quot;) var passwordHash: String = &quot;&quot;</span>
+<span class="fc" id="L27">)</span>
+
+<span class="fc" id="L29">@Entity @Table(name = &quot;holidays&quot;)</span>
+<span class="pc" id="L30">class HolidayEntity(@Id @Column(name = &quot;on_date&quot;) var day: LocalDate = LocalDate.MIN, var name: String = &quot;&quot;)</span>
+
+<span class="fc" id="L32">@Entity @Table(name = &quot;announcements&quot;)</span>
+<span class="fc" id="L33">class AnnouncementEntity(</span>
+<span class="pc" id="L34">    @Id var id: String = &quot;&quot;,</span>
+<span class="pc" id="L35">    var title: String = &quot;&quot;,</span>
+<span class="pc" id="L36">    var body: String = &quot;&quot;,</span>
+<span class="pc" id="L37">    var author: String = &quot;&quot;,</span>
+<span class="pc" id="L38">    @Column(name = &quot;published_at&quot;) var publishedAt: Instant = Instant.EPOCH,</span>
+<span class="pc" id="L39">    var pinned: Boolean = false</span>
+<span class="fc" id="L40">)</span>
+
+<span class="fc" id="L42">@Entity @Table(name = &quot;attendance&quot;)</span>
+<span class="fc" id="L43">class AttendanceEntity(</span>
+<span class="pc" id="L44">    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,</span>
+<span class="pc" id="L45">    @Column(name = &quot;user_id&quot;) var userId: String = &quot;&quot;,</span>
+<span class="pc" id="L46">    @Column(name = &quot;on_date&quot;) var day: LocalDate = LocalDate.MIN,</span>
+<span class="fc" id="L47">    @Column(name = &quot;check_in&quot;) var checkIn: Instant = Instant.EPOCH,</span>
+<span class="fc" id="L48">    @Column(name = &quot;check_out&quot;) var checkOut: Instant? = null,</span>
+<span class="fc" id="L49">    var mode: String = &quot;OFFICE&quot;,</span>
+<span class="fc" id="L50">    @Column(name = &quot;distance_m&quot;) var distanceMeters: Int? = null,</span>
+<span class="fc" id="L51">    var note: String = &quot;&quot;</span>
+<span class="fc" id="L52">)</span>
+
+/** Requests use optimistic locking: two managers deciding at once can't both win (the loser gets 409). */
+<span class="fc" id="L55">@Entity @Table(name = &quot;leave_requests&quot;)</span>
+<span class="fc" id="L56">class LeaveRequestEntity(</span>
+<span class="pc" id="L57">    @Id var id: String = &quot;&quot;,</span>
+<span class="fc" id="L58">    @Column(name = &quot;employee_id&quot;) var employeeId: String = &quot;&quot;,</span>
+<span class="fc" id="L59">    @Column(name = &quot;employee_name&quot;) var employeeName: String = &quot;&quot;,</span>
+<span class="fc" id="L60">    var type: String = &quot;&quot;,</span>
+<span class="fc" id="L61">    @Column(name = &quot;from_date&quot;) var fromDate: LocalDate = LocalDate.MIN,</span>
+<span class="fc" id="L62">    @Column(name = &quot;to_date&quot;) var toDate: LocalDate = LocalDate.MIN,</span>
+<span class="fc" id="L63">    @Column(name = &quot;half_day&quot;) var halfDay: Boolean = false,</span>
+<span class="fc" id="L64">    var days: Double = 0.0,</span>
+<span class="fc" id="L65">    var reason: String = &quot;&quot;,</span>
+<span class="fc" id="L66">    var status: String = &quot;&quot;,</span>
+<span class="fc" id="L67">    @Column(name = &quot;manager_comment&quot;) var managerComment: String? = null,</span>
+<span class="fc" id="L68">    @Column(name = &quot;applied_at&quot;) var appliedAt: Instant = Instant.EPOCH,</span>
+<span class="pc" id="L69">    @Version var version: Long? = null</span>
+<span class="fc" id="L70">)</span>
+
+<span class="fc" id="L72">@Entity @Table(name = &quot;regularizations&quot;)</span>
+<span class="fc" id="L73">class RegularizationEntity(</span>
+<span class="pc" id="L74">    @Id var id: String = &quot;&quot;,</span>
+<span class="fc" id="L75">    @Column(name = &quot;employee_id&quot;) var employeeId: String = &quot;&quot;,</span>
+<span class="fc" id="L76">    @Column(name = &quot;employee_name&quot;) var employeeName: String = &quot;&quot;,</span>
+<span class="fc" id="L77">    @Column(name = &quot;on_date&quot;) var day: LocalDate = LocalDate.MIN,</span>
+<span class="fc" id="L78">    @Column(name = &quot;check_in&quot;) var checkIn: LocalTime = LocalTime.MIDNIGHT,</span>
+<span class="fc" id="L79">    @Column(name = &quot;check_out&quot;) var checkOut: LocalTime = LocalTime.MIDNIGHT,</span>
+<span class="fc" id="L80">    var reason: String = &quot;&quot;,</span>
+<span class="fc" id="L81">    var status: String = &quot;&quot;,</span>
+<span class="fc" id="L82">    @Column(name = &quot;manager_comment&quot;) var managerComment: String? = null,</span>
+<span class="fc" id="L83">    @Column(name = &quot;applied_at&quot;) var appliedAt: Instant = Instant.EPOCH,</span>
+<span class="pc" id="L84">    @Version var version: Long? = null</span>
+<span class="fc" id="L85">)</span>
+
+<span class="fc" id="L87">@Entity @Table(name = &quot;expenses&quot;)</span>
+<span class="fc" id="L88">class ExpenseEntity(</span>
+<span class="pc" id="L89">    @Id var id: String = &quot;&quot;,</span>
+<span class="fc" id="L90">    @Column(name = &quot;employee_id&quot;) var employeeId: String = &quot;&quot;,</span>
+<span class="fc" id="L91">    @Column(name = &quot;employee_name&quot;) var employeeName: String = &quot;&quot;,</span>
+<span class="fc" id="L92">    var category: String = &quot;&quot;,</span>
+<span class="fc" id="L93">    @Column(name = &quot;amount_paise&quot;) var amountPaise: Long = 0,</span>
+<span class="fc" id="L94">    @Column(name = &quot;on_date&quot;) var day: LocalDate = LocalDate.MIN,</span>
+<span class="fc" id="L95">    var description: String = &quot;&quot;,</span>
+<span class="fc" id="L96">    @Column(name = &quot;has_receipt&quot;) var hasReceipt: Boolean = false,</span>
+<span class="fc" id="L97">    var status: String = &quot;&quot;,</span>
+<span class="fc" id="L98">    @Column(name = &quot;manager_comment&quot;) var managerComment: String? = null,</span>
+<span class="fc" id="L99">    @Column(name = &quot;applied_at&quot;) var appliedAt: Instant = Instant.EPOCH,</span>
+<span class="pc" id="L100">    @Version var version: Long? = null</span>
+<span class="fc" id="L101">)</span>
+
+<span class="fc" id="L103">@Entity @Table(name = &quot;receipts&quot;)</span>
+<span class="pc" id="L104">class ReceiptEntity(@Id @Column(name = &quot;expense_id&quot;) var expenseId: String = &quot;&quot;, @Column(name = &quot;jpeg_base64&quot;) var jpegBase64: String = &quot;&quot;)</span>
+
+<span class="fc" id="L106">@Entity @Table(name = &quot;refresh_tokens&quot;)</span>
+<span class="fc" id="L107">class RefreshTokenEntity(</span>
+<span class="pc" id="L108">    @Id var token: String = &quot;&quot;,</span>
+<span class="pc" id="L109">    @Column(name = &quot;user_id&quot;) var userId: String = &quot;&quot;,</span>
+<span class="pc" id="L110">    var family: String = &quot;&quot;,</span>
+<span class="pc" id="L111">    @Column(name = &quot;expires_at&quot;) var expiresAt: Instant = Instant.EPOCH,</span>
+<span class="pc" id="L112">    var used: Boolean = false</span>
+<span class="fc" id="L113">)</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

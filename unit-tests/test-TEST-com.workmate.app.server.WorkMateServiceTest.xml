@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.server.WorkMateServiceTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:11" hostname="runnervm5g69j" time="0.241">
+  <properties/>
+  <testcase name="logout revokes the refresh token" classname="com.workmate.app.server.WorkMateServiceTest" time="0.106"/>
+  <testcase name="directory lists everyone in the company" classname="com.workmate.app.server.WorkMateServiceTest" time="0.008"/>
+  <testcase name="refresh tokens expire after 30 days" classname="com.workmate.app.server.WorkMateServiceTest" time="0.006"/>
+  <testcase name="correction rules are enforced by the server" classname="com.workmate.app.server.WorkMateServiceTest" time="0.016"/>
+  <testcase name="login returns an access token and a refresh token" classname="com.workmate.app.server.WorkMateServiceTest" time="0.009"/>
+  <testcase name="team calendar - employees see peers, managers see reports, never other teams" classname="com.workmate.app.server.WorkMateServiceTest" time="0.02"/>
+  <testcase name="expense policy - receipt required above 500, limits, size" classname="com.workmate.app.server.WorkMateServiceTest" time="0.017"/>
+  <testcase name="demo seed has work waiting for the manager" classname="com.workmate.app.server.WorkMateServiceTest" time="0.008"/>
+  <testcase name="refresh rotates the token and a replayed token ends the session" classname="com.workmate.app.server.WorkMateServiceTest" time="0.011"/>
+  <testcase name="approving a correction writes the day into attendance" classname="com.workmate.app.server.WorkMateServiceTest" time="0.013"/>
+  <testcase name="manager endpoints are forbidden to employees" classname="com.workmate.app.server.WorkMateServiceTest" time="0.002"/>
+  <testcase name="expense with receipt - visible to the employee and their manager only" classname="com.workmate.app.server.WorkMateServiceTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

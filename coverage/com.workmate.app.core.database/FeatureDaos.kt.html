@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FeatureDaos.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.database</a> &gt; <span class="el_source">FeatureDaos.kt</span></div><h1>FeatureDaos.kt</h1><pre class="source lang-java linenums">package com.workmate.app.core.database
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface RegularizationDao {
+    @Query(&quot;SELECT * FROM regularizations WHERE employeeId = :userId ORDER BY date DESC&quot;)
+    fun observeMine(userId: String): Flow&lt;List&lt;RegularizationEntity&gt;&gt;
+    @Query(&quot;SELECT * FROM regularizations WHERE employeeId = :userId&quot;) suspend fun mine(userId: String): List&lt;RegularizationEntity&gt;
+    @Query(&quot;SELECT * FROM regularizations WHERE id = :id&quot;) suspend fun byId(id: String): RegularizationEntity?
+    @Query(&quot;SELECT * FROM regularizations WHERE employeeId = :userId AND pendingAction != 'NONE' AND syncError IS NULL&quot;)
+    suspend fun outbox(userId: String): List&lt;RegularizationEntity&gt;
+    @Query(&quot;SELECT COUNT(*) FROM regularizations WHERE employeeId = :userId AND pendingAction != 'NONE'&quot;)
+    fun observePendingCount(userId: String): Flow&lt;Int&gt;
+    @Upsert suspend fun upsert(e: RegularizationEntity)
+    @Query(&quot;DELETE FROM regularizations WHERE id = :id&quot;) suspend fun delete(id: String)
+    @Query(&quot;DELETE FROM regularizations WHERE employeeId = :userId AND pendingAction = 'NONE' AND id NOT IN (:keep)&quot;)
+    suspend fun deleteSyncedExcept(userId: String, keep: List&lt;String&gt;)
+
+    /** Server list replaces synced rows; unsent ones stay. Returns (old, new) pairs whose status changed. */
+    @Transaction
+<span class="fc" id="L26">    suspend fun mergeFromServer(userId: String, server: List&lt;RegularizationEntity&gt;): List&lt;Pair&lt;RegularizationEntity, RegularizationEntity&gt;&gt; {</span>
+<span class="fc" id="L27">        val local = mine(userId).associateBy { it.id }</span>
+<span class="fc" id="L28">        val changed = mutableListOf&lt;Pair&lt;RegularizationEntity, RegularizationEntity&gt;&gt;()</span>
+<span class="fc" id="L29">        server.forEach { s -&gt;</span>
+<span class="fc" id="L30">            val l = local[s.id]</span>
+<span class="pc bpc" id="L31" title="2 of 4 branches missed.">            if (l != null &amp;&amp; l.pendingAction != PendingAction.NONE.name) return@forEach</span>
+<span class="pc bpc" id="L32" title="1 of 4 branches missed.">            if (l != null &amp;&amp; l.status != s.status) changed += l to s</span>
+<span class="fc" id="L33">            upsert(s)</span>
+<span class="fc" id="L34">        }</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        deleteSyncedExcept(userId, server.map { it.id }.ifEmpty { listOf(&quot;&quot;) })</span>
+<span class="fc" id="L36">        return changed</span>
+    }
+}
+
+@Dao
+interface ExpenseDao {
+    @Query(&quot;SELECT * FROM expenses WHERE employeeId = :userId ORDER BY date DESC, appliedAt DESC&quot;)
+    fun observeMine(userId: String): Flow&lt;List&lt;ExpenseEntity&gt;&gt;
+    @Query(&quot;SELECT * FROM expenses WHERE employeeId = :userId&quot;) suspend fun mine(userId: String): List&lt;ExpenseEntity&gt;
+    @Query(&quot;SELECT * FROM expenses WHERE id = :id&quot;) suspend fun byId(id: String): ExpenseEntity?
+    @Query(&quot;SELECT * FROM expenses WHERE employeeId = :userId AND pendingAction != 'NONE' AND syncError IS NULL&quot;)
+    suspend fun outbox(userId: String): List&lt;ExpenseEntity&gt;
+    @Query(&quot;SELECT COUNT(*) FROM expenses WHERE employeeId = :userId AND pendingAction != 'NONE'&quot;)
+    fun observePendingCount(userId: String): Flow&lt;Int&gt;
+    @Upsert suspend fun upsert(e: ExpenseEntity)
+    @Query(&quot;DELETE FROM expenses WHERE id = :id&quot;) suspend fun delete(id: String)
+    @Query(&quot;DELETE FROM expenses WHERE employeeId = :userId AND pendingAction = 'NONE' AND id NOT IN (:keep)&quot;)
+    suspend fun deleteSyncedExcept(userId: String, keep: List&lt;String&gt;)
+
+    @Transaction
+<span class="fc" id="L56">    suspend fun mergeFromServer(userId: String, server: List&lt;ExpenseEntity&gt;): List&lt;Pair&lt;ExpenseEntity, ExpenseEntity&gt;&gt; {</span>
+<span class="fc" id="L57">        val local = mine(userId).associateBy { it.id }</span>
+<span class="fc" id="L58">        val changed = mutableListOf&lt;Pair&lt;ExpenseEntity, ExpenseEntity&gt;&gt;()</span>
+<span class="fc" id="L59">        server.forEach { s -&gt;</span>
+<span class="fc" id="L60">            val l = local[s.id]</span>
+<span class="pc bpc" id="L61" title="1 of 4 branches missed.">            if (l != null &amp;&amp; l.pendingAction != PendingAction.NONE.name) return@forEach</span>
+<span class="fc bfc" id="L62" title="All 4 branches covered.">            if (l != null &amp;&amp; l.status != s.status) changed += l to s</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            upsert(s.copy(localReceiptPath = l?.localReceiptPath))</span>
+<span class="fc" id="L64">        }</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        deleteSyncedExcept(userId, server.map { it.id }.ifEmpty { listOf(&quot;&quot;) })</span>
+<span class="fc" id="L66">        return changed</span>
+    }
+}
+
+@Dao
+interface PersonDao {
+    @Query(&quot;SELECT * FROM people ORDER BY name&quot;) fun observeAll(): Flow&lt;List&lt;PersonEntity&gt;&gt;
+    @Query(&quot;DELETE FROM people&quot;) suspend fun clear()
+    @Upsert suspend fun upsertAll(items: List&lt;PersonEntity&gt;)
+<span class="fc" id="L75">    @Transaction suspend fun replaceAll(items: List&lt;PersonEntity&gt;) { clear(); upsertAll(items) }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

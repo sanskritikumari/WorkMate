@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BalanceDao_Impl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.database</a> &gt; <span class="el_source">BalanceDao_Impl.java</span></div><h1>BalanceDao_Impl.java</h1><pre class="source lang-java linenums">package com.workmate.app.core.database;
+
+import android.database.Cursor;
+import android.os.CancellationSignal;
+import androidx.annotation.NonNull;
+import androidx.room.CoroutinesRoom;
+import androidx.room.EntityDeletionOrUpdateAdapter;
+import androidx.room.EntityInsertionAdapter;
+import androidx.room.EntityUpsertionAdapter;
+import androidx.room.RoomDatabase;
+import androidx.room.RoomSQLiteQuery;
+import androidx.room.util.CursorUtil;
+import androidx.room.util.DBUtil;
+import androidx.sqlite.db.SupportSQLiteStatement;
+import java.lang.Class;
+import java.lang.Exception;
+import java.lang.Object;
+import java.lang.Override;
+import java.lang.String;
+import java.lang.SuppressWarnings;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import javax.annotation.processing.Generated;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlinx.coroutines.flow.Flow;
+
+@Generated(&quot;androidx.room.RoomProcessor&quot;)
+@SuppressWarnings({&quot;unchecked&quot;, &quot;deprecation&quot;})
+public final class BalanceDao_Impl implements BalanceDao {
+  private final RoomDatabase __db;
+
+  private final EntityUpsertionAdapter&lt;LeaveBalanceEntity&gt; __upsertionAdapterOfLeaveBalanceEntity;
+
+<span class="fc" id="L37">  public BalanceDao_Impl(@NonNull final RoomDatabase __db) {</span>
+<span class="fc" id="L38">    this.__db = __db;</span>
+<span class="fc" id="L39">    this.__upsertionAdapterOfLeaveBalanceEntity = new EntityUpsertionAdapter&lt;LeaveBalanceEntity&gt;(new EntityInsertionAdapter&lt;LeaveBalanceEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L43">        return &quot;INSERT INTO `leave_balances` (`userId`,`type`,`total`,`used`,`pending`) VALUES (?,?,?,?,?)&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final LeaveBalanceEntity entity) {
+<span class="fc" id="L49">        statement.bindString(1, entity.getUserId());</span>
+<span class="fc" id="L50">        statement.bindString(2, entity.getType());</span>
+<span class="fc" id="L51">        statement.bindDouble(3, entity.getTotal());</span>
+<span class="fc" id="L52">        statement.bindDouble(4, entity.getUsed());</span>
+<span class="fc" id="L53">        statement.bindDouble(5, entity.getPending());</span>
+<span class="fc" id="L54">      }</span>
+<span class="fc" id="L55">    }, new EntityDeletionOrUpdateAdapter&lt;LeaveBalanceEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L59">        return &quot;UPDATE `leave_balances` SET `userId` = ?,`type` = ?,`total` = ?,`used` = ?,`pending` = ? WHERE `userId` = ? AND `type` = ?&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final LeaveBalanceEntity entity) {
+<span class="fc" id="L65">        statement.bindString(1, entity.getUserId());</span>
+<span class="fc" id="L66">        statement.bindString(2, entity.getType());</span>
+<span class="fc" id="L67">        statement.bindDouble(3, entity.getTotal());</span>
+<span class="fc" id="L68">        statement.bindDouble(4, entity.getUsed());</span>
+<span class="fc" id="L69">        statement.bindDouble(5, entity.getPending());</span>
+<span class="fc" id="L70">        statement.bindString(6, entity.getUserId());</span>
+<span class="fc" id="L71">        statement.bindString(7, entity.getType());</span>
+<span class="fc" id="L72">      }</span>
+    });
+<span class="fc" id="L74">  }</span>
+
+  @Override
+  public Object upsertAll(final List&lt;LeaveBalanceEntity&gt; items,
+      final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L79">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L83">        __db.beginTransaction();</span>
+        try {
+<span class="fc" id="L85">          __upsertionAdapterOfLeaveBalanceEntity.upsert(items);</span>
+<span class="fc" id="L86">          __db.setTransactionSuccessful();</span>
+<span class="fc" id="L87">          return Unit.INSTANCE;</span>
+        } finally {
+<span class="fc" id="L89">          __db.endTransaction();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;List&lt;LeaveBalanceEntity&gt;&gt; observe(final String userId) {
+<span class="fc" id="L97">    final String _sql = &quot;SELECT * FROM leave_balances WHERE userId = ? ORDER BY type&quot;;</span>
+<span class="fc" id="L98">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L99">    int _argIndex = 1;</span>
+<span class="fc" id="L100">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L101">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;leave_balances&quot;}, new Callable&lt;List&lt;LeaveBalanceEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;LeaveBalanceEntity&gt; call() throws Exception {
+<span class="fc" id="L105">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L107">          final int _cursorIndexOfUserId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;userId&quot;);</span>
+<span class="fc" id="L108">          final int _cursorIndexOfType = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;type&quot;);</span>
+<span class="fc" id="L109">          final int _cursorIndexOfTotal = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;total&quot;);</span>
+<span class="fc" id="L110">          final int _cursorIndexOfUsed = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;used&quot;);</span>
+<span class="fc" id="L111">          final int _cursorIndexOfPending = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pending&quot;);</span>
+<span class="fc" id="L112">          final List&lt;LeaveBalanceEntity&gt; _result = new ArrayList&lt;LeaveBalanceEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final LeaveBalanceEntity _item;
+            final String _tmpUserId;
+<span class="fc" id="L116">            _tmpUserId = _cursor.getString(_cursorIndexOfUserId);</span>
+            final String _tmpType;
+<span class="fc" id="L118">            _tmpType = _cursor.getString(_cursorIndexOfType);</span>
+            final double _tmpTotal;
+<span class="fc" id="L120">            _tmpTotal = _cursor.getDouble(_cursorIndexOfTotal);</span>
+            final double _tmpUsed;
+<span class="fc" id="L122">            _tmpUsed = _cursor.getDouble(_cursorIndexOfUsed);</span>
+            final double _tmpPending;
+<span class="fc" id="L124">            _tmpPending = _cursor.getDouble(_cursorIndexOfPending);</span>
+<span class="fc" id="L125">            _item = new LeaveBalanceEntity(_tmpUserId,_tmpType,_tmpTotal,_tmpUsed,_tmpPending);</span>
+<span class="fc" id="L126">            _result.add(_item);</span>
+<span class="fc" id="L127">          }</span>
+<span class="fc" id="L128">          return _result;</span>
+        } finally {
+<span class="fc" id="L130">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L136">        _statement.release();</span>
+<span class="fc" id="L137">      }</span>
+    });
+  }
+
+  @Override
+  public Object get(final String userId,
+      final Continuation&lt;? super List&lt;LeaveBalanceEntity&gt;&gt; $completion) {
+<span class="nc" id="L144">    final String _sql = &quot;SELECT * FROM leave_balances WHERE userId = ?&quot;;</span>
+<span class="nc" id="L145">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="nc" id="L146">    int _argIndex = 1;</span>
+<span class="nc" id="L147">    _statement.bindString(_argIndex, userId);</span>
+<span class="nc" id="L148">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="nc" id="L149">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;List&lt;LeaveBalanceEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;LeaveBalanceEntity&gt; call() throws Exception {
+<span class="nc" id="L153">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="nc" id="L155">          final int _cursorIndexOfUserId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;userId&quot;);</span>
+<span class="nc" id="L156">          final int _cursorIndexOfType = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;type&quot;);</span>
+<span class="nc" id="L157">          final int _cursorIndexOfTotal = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;total&quot;);</span>
+<span class="nc" id="L158">          final int _cursorIndexOfUsed = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;used&quot;);</span>
+<span class="nc" id="L159">          final int _cursorIndexOfPending = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pending&quot;);</span>
+<span class="nc" id="L160">          final List&lt;LeaveBalanceEntity&gt; _result = new ArrayList&lt;LeaveBalanceEntity&gt;(_cursor.getCount());</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">          while (_cursor.moveToNext()) {</span>
+            final LeaveBalanceEntity _item;
+            final String _tmpUserId;
+<span class="nc" id="L164">            _tmpUserId = _cursor.getString(_cursorIndexOfUserId);</span>
+            final String _tmpType;
+<span class="nc" id="L166">            _tmpType = _cursor.getString(_cursorIndexOfType);</span>
+            final double _tmpTotal;
+<span class="nc" id="L168">            _tmpTotal = _cursor.getDouble(_cursorIndexOfTotal);</span>
+            final double _tmpUsed;
+<span class="nc" id="L170">            _tmpUsed = _cursor.getDouble(_cursorIndexOfUsed);</span>
+            final double _tmpPending;
+<span class="nc" id="L172">            _tmpPending = _cursor.getDouble(_cursorIndexOfPending);</span>
+<span class="nc" id="L173">            _item = new LeaveBalanceEntity(_tmpUserId,_tmpType,_tmpTotal,_tmpUsed,_tmpPending);</span>
+<span class="nc" id="L174">            _result.add(_item);</span>
+<span class="nc" id="L175">          }</span>
+<span class="nc" id="L176">          return _result;</span>
+        } finally {
+<span class="nc" id="L178">          _cursor.close();</span>
+<span class="nc" id="L179">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @NonNull
+  public static List&lt;Class&lt;?&gt;&gt; getRequiredConverters() {
+<span class="fc" id="L187">    return Collections.emptyList();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Labels.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.components</a> &gt; <span class="el_source">Labels.kt</span></div><h1>Labels.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
+import com.workmate.app.core.model.ExpenseCategory
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.LeaveType
+import com.workmate.app.core.model.PresenceStatus
+import com.workmate.app.core.model.WorkMode
+import com.workmate.app.core.network.AppError
+import com.workmate.app.core.rules.ExpenseError
+import com.workmate.app.core.rules.LeaveError
+import com.workmate.app.core.rules.Money
+import com.workmate.app.core.rules.RegularizationError
+
+// Domain enums carry English labels for logs and the server; the UI shows these translated ones.
+
+<span class="pc bpc" id="L20" title="2 of 4 branches missed.">fun LeaveStatus.res() = when (this) {</span>
+<span class="fc" id="L21">    LeaveStatus.PENDING -&gt; R.string.status_pending</span>
+<span class="fc" id="L22">    LeaveStatus.APPROVED -&gt; R.string.status_approved</span>
+<span class="nc" id="L23">    LeaveStatus.REJECTED -&gt; R.string.status_rejected</span>
+<span class="nc" id="L24">    LeaveStatus.CANCELLED -&gt; R.string.status_cancelled</span>
+<span class="fc" id="L25">}</span>
+
+<span class="fc bfc" id="L27" title="All 3 branches covered.">fun LeaveType.res() = when (this) {</span>
+<span class="fc" id="L28">    LeaveType.CASUAL -&gt; R.string.type_casual</span>
+<span class="fc" id="L29">    LeaveType.SICK -&gt; R.string.type_sick</span>
+<span class="fc" id="L30">    LeaveType.EARNED -&gt; R.string.type_earned</span>
+<span class="fc" id="L31">}</span>
+
+<span class="fc bfc" id="L33" title="All 5 branches covered.">fun ExpenseCategory.res() = when (this) {</span>
+<span class="fc" id="L34">    ExpenseCategory.TRAVEL -&gt; R.string.cat_travel</span>
+<span class="fc" id="L35">    ExpenseCategory.FOOD -&gt; R.string.cat_food</span>
+<span class="fc" id="L36">    ExpenseCategory.ACCOMMODATION -&gt; R.string.cat_accommodation</span>
+<span class="fc" id="L37">    ExpenseCategory.INTERNET -&gt; R.string.cat_internet</span>
+<span class="fc" id="L38">    ExpenseCategory.OTHER -&gt; R.string.cat_other</span>
+<span class="fc" id="L39">}</span>
+
+<span class="fc bfc" id="L41" title="All 2 branches covered.">fun WorkMode.res() = if (this == WorkMode.OFFICE) R.string.mode_office else R.string.mode_remote</span>
+
+<span class="fc bfc" id="L43" title="All 4 branches covered.">fun PresenceStatus.res() = when (this) {</span>
+<span class="fc" id="L44">    PresenceStatus.IN_OFFICE -&gt; R.string.presence_in_office</span>
+<span class="fc" id="L45">    PresenceStatus.REMOTE -&gt; R.string.presence_remote</span>
+<span class="fc" id="L46">    PresenceStatus.ON_LEAVE -&gt; R.string.presence_on_leave</span>
+<span class="fc" id="L47">    PresenceStatus.NOT_CHECKED_IN -&gt; R.string.presence_not_in</span>
+<span class="fc" id="L48">}</span>
+
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">@Composable fun label(s: LeaveStatus) = stringResource(s.res())</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">@Composable fun label(t: LeaveType) = stringResource(t.res())</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">@Composable fun label(c: ExpenseCategory) = stringResource(c.res())</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">@Composable fun label(m: WorkMode) = stringResource(m.res())</span>
+
+/** &quot;1 day&quot;, &quot;2.5 days&quot; in the current language. */
+@Composable
+<span class="nc" id="L57">fun daysText(d: Double): String {</span>
+<span class="fc" id="L58">    val n = Format.number(d)</span>
+<span class="pc bpc" id="L59" title="1 of 6 branches missed.">    return LocalContext.current.resources.getQuantityString(R.plurals.days, if (d == 1.0) 1 else 2, n)</span>
+}
+
+<span class="nc" id="L62">fun LeaveError.uiText(): UiText = when (this) {</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">    LeaveError.EndBeforeStart -&gt; UiText.Res(R.string.err_end_before_start)</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">    LeaveError.NoWorkingDays -&gt; UiText.Res(R.string.err_no_working_days)</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">    LeaveError.HalfDayNeedsOneDay -&gt; UiText.Res(R.string.err_half_day)</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">    LeaveError.ReasonTooShort -&gt; UiText.Res(R.string.err_reason, com.workmate.app.core.rules.LeaveRules.MIN_REASON)</span>
+<span class="nc bnc" id="L67" title="All 4 branches missed.">    is LeaveError.InPast -&gt; if (allowedDays == 0L) UiText.Res(R.string.err_past) else UiText.Res(R.string.err_sick_backdate, allowedDays.toInt())</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">    is LeaveError.NoticeRequired -&gt; UiText.Res(R.string.err_notice, days.toInt())</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">    is LeaveError.TooLong -&gt; UiText.Res(R.string.err_too_long, maxDays)</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">    is LeaveError.InsufficientBalance -&gt; UiText.Res(R.string.err_balance, Format.number(available), Format.number(requested))</span>
+<span class="nc" id="L71">    is LeaveError.Overlaps -&gt; UiText.Res(R.string.err_overlap, Format.day(other.from), Format.day(other.to))</span>
+<span class="nc" id="L72">}</span>
+
+<span class="nc" id="L74">fun RegularizationError.uiText(): UiText = when (this) {</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">    RegularizationError.NotInPast -&gt; UiText.Res(R.string.err_reg_past)</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">    is RegularizationError.TooOld -&gt; UiText.Res(R.string.err_reg_old, days.toInt())</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">    RegularizationError.NotWorkingDay -&gt; UiText.Res(R.string.err_reg_weekend)</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">    RegularizationError.OnLeave -&gt; UiText.Res(R.string.err_reg_leave)</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">    RegularizationError.CheckOutBeforeCheckIn -&gt; UiText.Res(R.string.err_reg_order)</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">    is RegularizationError.TooLong -&gt; UiText.Res(R.string.err_reg_long, hours.toInt())</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">    RegularizationError.AlreadyRequested -&gt; UiText.Res(R.string.err_reg_pending)</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">    RegularizationError.NothingToChange -&gt; UiText.Res(R.string.err_reg_same)</span>
+<span class="nc" id="L83">    RegularizationError.ReasonTooShort -&gt; UiText.Res(R.string.err_reason, com.workmate.app.core.rules.RegularizationRules.MIN_REASON)</span>
+<span class="nc" id="L84">}</span>
+
+<span class="nc" id="L86">fun ExpenseError.uiText(): UiText = when (this) {</span>
+<span class="nc bnc" id="L87" title="All 2 branches missed.">    ExpenseError.AmountNotPositive -&gt; UiText.Res(R.string.err_exp_amount)</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">    is ExpenseError.OverLimit -&gt; UiText.Res(R.string.err_exp_limit, UiText.Res(category.res()), Money.format(category.limitPaise))</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">    ExpenseError.FutureDate -&gt; UiText.Res(R.string.err_exp_future)</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">    is ExpenseError.TooOld -&gt; UiText.Res(R.string.err_exp_old, days.toInt())</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">    ExpenseError.ReceiptRequired -&gt; UiText.Res(R.string.err_exp_receipt, Money.format(com.workmate.app.core.rules.ExpenseRules.RECEIPT_REQUIRED_ABOVE_PAISE))</span>
+<span class="nc" id="L92">    ExpenseError.DescriptionTooShort -&gt; UiText.Res(R.string.err_exp_description, com.workmate.app.core.rules.ExpenseRules.MIN_DESCRIPTION)</span>
+<span class="nc" id="L93">}</span>
+
+/** Generic failures get translated text; anything else is the server's own message. */
+<span class="fc" id="L96">fun Throwable.uiText(): UiText = when (this) {</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">    is AppError.Offline -&gt; UiText.Res(R.string.error_offline)</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">    is AppError.SessionExpired -&gt; UiText.Res(R.string.error_session)</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">    else -&gt; UiText.Plain(message ?: &quot;Error&quot;)</span>
+<span class="fc" id="L100">}</span>
+
+/** &quot;5 min ago&quot;, &quot;3 h ago&quot; in the current language. */
+@Composable
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">fun relativeTime(i: java.time.Instant, now: java.time.Instant = java.time.Instant.now()): String {</span>
+<span class="fc" id="L105">    val minutes = java.time.Duration.between(i, now).toMinutes()</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">    return when {</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        minutes &lt; 1 -&gt; stringResource(R.string.rel_now)</span>
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        minutes &lt; 60 -&gt; stringResource(R.string.rel_minutes, minutes.toInt())</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        minutes &lt; 60 * 24 -&gt; stringResource(R.string.rel_hours, (minutes / 60).toInt())</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">        minutes &lt; 60 * 24 * 7 -&gt; stringResource(R.string.rel_days, (minutes / (60 * 24)).toInt())</span>
+<span class="nc" id="L111">        else -&gt; Format.dayYear(i.atZone(java.time.ZoneId.systemDefault()).toLocalDate())</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

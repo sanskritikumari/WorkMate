@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExpenseScreens.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.expenses</a> &gt; <span class="el_source">ExpenseScreens.kt</span></div><h1>ExpenseScreens.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.expenses
+
+import android.content.ActivityNotFoundException
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workmate.app.R
+import com.workmate.app.core.model.ExpenseCategory
+import com.workmate.app.core.model.ExpenseClaim
+import com.workmate.app.core.model.SyncState
+import com.workmate.app.core.rules.ExpenseRules
+import com.workmate.app.core.rules.Money
+import com.workmate.app.ui.components.EmptyState
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.LeaveStatusPill
+import com.workmate.app.ui.components.LoadingButton
+import com.workmate.app.ui.components.LocalSnackbar
+import com.workmate.app.ui.components.SectionCard
+import com.workmate.app.ui.components.ShowMessages
+import com.workmate.app.ui.components.SyncPill
+import com.workmate.app.ui.components.label
+import com.workmate.app.ui.components.uiText
+import kotlinx.coroutines.launch
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+<span class="pc bpc" id="L99" title="15 of 26 branches missed.">fun ExpensesScreen(onBack: () -&gt; Unit, onNew: () -&gt; Unit, vm: ExpensesViewModel = hiltViewModel()) {</span>
+<span class="fc" id="L100">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="fc" id="L101">    ShowMessages(vm.messages.flow)</span>
+<span class="fc" id="L102">    Column(Modifier.fillMaxSize()) {</span>
+<span class="pc bpc" id="L103" title="5 of 8 branches missed.">        TopAppBar(title = { Text(stringResource(R.string.expenses_title)) },</span>
+<span class="pc bpc" id="L104" title="8 of 16 branches missed.">            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } })</span>
+<span class="fc" id="L105">        Box(Modifier.fillMaxSize()) {</span>
+<span class="fc" id="L106">            LazyColumn(Modifier.fillMaxSize().testTag(&quot;expense_list&quot;),</span>
+<span class="fc" id="L107">                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),</span>
+<span class="fc" id="L108">                verticalArrangement = Arrangement.spacedBy(10.dp)) {</span>
+<span class="fc bfc" id="L109" title="All 4 branches covered.">                if (state.claims.isNotEmpty()) item {</span>
+<span class="pc bpc" id="L110" title="5 of 8 branches missed.">                    SectionCard(null, modifier = Modifier.testTag(&quot;expense_totals&quot;)) {</span>
+<span class="pc bpc" id="L111" title="4 of 6 branches missed.">                        Text(stringResource(R.string.awaiting_approval_total, Money.format(state.pendingPaise)), style = MaterialTheme.typography.titleMedium)</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">                        Text(stringResource(R.string.approved_this_month, Money.format(state.approvedThisMonthPaise)), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="pc" id="L113">                    }</span>
+<span class="fc" id="L114">                }</span>
+<span class="pc bpc" id="L115" title="1 of 4 branches missed.">                if (state.loaded &amp;&amp; state.claims.isEmpty()) item {</span>
+<span class="nc bnc" id="L116" title="All 8 branches missed.">                    EmptyState(Icons.Outlined.ReceiptLong, stringResource(R.string.expenses_empty_title), stringResource(R.string.expenses_empty_body))</span>
+<span class="nc" id="L117">                }</span>
+<span class="pc" id="L118">                items(state.claims, key = { it.id }) { ClaimCard(it, onRetry = { vm.retry(it) }, onDiscard = { vm.discard(it) }) }</span>
+<span class="fc" id="L119">            }</span>
+<span class="pc bpc" id="L120" title="6 of 16 branches missed.">            ExtendedFloatingActionButton(onClick = onNew, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text(stringResource(R.string.new_claim)) },</span>
+<span class="fc" id="L121">                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag(&quot;new_claim_fab&quot;))</span>
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">    }</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">private fun ClaimCard(c: ExpenseClaim, onRetry: () -&gt; Unit, onDiscard: () -&gt; Unit) {</span>
+<span class="pc bpc" id="L128" title="2 of 4 branches missed.">    SectionCard(null, modifier = Modifier.testTag(&quot;claim_${c.id}&quot;)) {</span>
+<span class="pc bpc" id="L129" title="2 of 6 branches missed.">        Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L130">            Column(Modifier.weight(1f)) {</span>
+<span class="fc" id="L131">                Text(&quot;${label(c.category)} · ${Money.format(c.amountPaise)}&quot;, style = MaterialTheme.typography.titleMedium)</span>
+<span class="fc" id="L132">                Text(Format.day(c.date), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="fc" id="L133">            }</span>
+<span class="fc" id="L134">            LeaveStatusPill(c.status)</span>
+<span class="fc" id="L135">        }</span>
+<span class="fc" id="L136">        Text(c.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">        if (c.hasReceipt) Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L138">            Icon(Icons.Outlined.AttachFile, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))</span>
+<span class="fc" id="L139">            Text(stringResource(R.string.receipt_attached), style = MaterialTheme.typography.bodySmall)</span>
+<span class="fc" id="L140">        }</span>
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        c.managerComment?.let { Text(stringResource(R.string.manager_said, it), style = MaterialTheme.typography.bodySmall) }</span>
+<span class="fc" id="L142">        SyncPill(c.syncState)</span>
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        if (c.syncState == SyncState.FAILED) {</span>
+<span class="nc" id="L144">            Text(stringResource(R.string.server_refused), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)</span>
+<span class="pc bnc" id="L145" title="All 16 branches missed.">            Row { TextButton(onClick = onRetry) { Text(stringResource(R.string.try_again)) }; TextButton(onClick = onDiscard) { Text(stringResource(R.string.remove)) } }</span>
+<span class="nc" id="L146">        }</span>
+<span class="fc" id="L147">    }</span>
+<span class="fc" id="L148">}</span>
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+<span class="pc bpc" id="L152" title="12 of 20 branches missed.">fun NewExpenseScreen(onDone: () -&gt; Unit, vm: NewExpenseViewModel = hiltViewModel()) {</span>
+<span class="fc" id="L153">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="fc" id="L154">    val context = LocalContext.current</span>
+<span class="fc" id="L155">    val snackbar = LocalSnackbar.current</span>
+<span class="fc" id="L156">    val scope = androidx.compose.runtime.rememberCoroutineScope()</span>
+<span class="pc" id="L157">    var pickingDate by remember { mutableStateOf(false) }</span>
+<span class="pc" id="L158">    var cameraFile by rememberSaveable { mutableStateOf&lt;String?&gt;(null) }</span>
+<span class="fc" id="L159">    ShowMessages(vm.messages.flow)</span>
+<span class="pc bpc" id="L160" title="3 of 6 branches missed.">    LaunchedEffect(state.submitted) { if (state.submitted) onDone() }</span>
+
+<span class="fc" id="L162">    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -&gt;</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">        val f = cameraFile?.let(::File)</span>
+<span class="nc bnc" id="L164" title="All 6 branches missed.">        if (ok &amp;&amp; f != null &amp;&amp; f.length() &gt; 0) vm.onImage(Uri.fromFile(f))</span>
+<span class="nc" id="L165">    }</span>
+<span class="pc bnc" id="L166" title="All 2 branches missed.">    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -&gt; uri?.let(vm::onImage) }</span>
+<span class="fc" id="L167">    val openCamera: () -&gt; Unit = {</span>
+<span class="nc" id="L168">        val f = File(File(context.cacheDir, &quot;camera&quot;).apply { mkdirs() }, &quot;photo-${System.currentTimeMillis()}.jpg&quot;)</span>
+<span class="nc" id="L169">        cameraFile = f.absolutePath</span>
+<span class="nc" id="L170">        val uri = FileProvider.getUriForFile(context, &quot;${context.packageName}.files&quot;, f)</span>
+<span class="nc" id="L171">        try { takePicture.launch(uri) } catch (e: ActivityNotFoundException) {</span>
+<span class="nc" id="L172">            scope.launch { snackbar.showSnackbar(context.getString(R.string.camera_unavailable)) }</span>
+        }
+<span class="nc" id="L174">        Unit</span>
+<span class="nc" id="L175">    }</span>
+
+<span class="fc" id="L177">    Column(Modifier.fillMaxSize().imePadding()) {</span>
+<span class="pc bpc" id="L178" title="5 of 8 branches missed.">        TopAppBar(title = { Text(stringResource(R.string.new_claim)) },</span>
+<span class="pc bpc" id="L179" title="8 of 16 branches missed.">            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } })</span>
+<span class="fc" id="L180">        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag(&quot;expense_form&quot;), verticalArrangement = Arrangement.spacedBy(12.dp)) {</span>
+<span class="fc" id="L181">            SectionCard(stringResource(R.string.category)) {</span>
+<span class="pc bpc" id="L182" title="4 of 6 branches missed.">                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="fc" id="L183">                    ExpenseCategory.entries.forEach { c -&gt;</span>
+<span class="pc bpc" id="L184" title="5 of 10 branches missed.">                        FilterChip(selected = state.category == c, onClick = { vm.setCategory(c) }, label = { Text(label(c)) }, modifier = Modifier.testTag(&quot;cat_${c.name}&quot;))</span>
+<span class="fc" id="L185">                    }</span>
+<span class="fc" id="L186">                }</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">                Text(stringResource(R.string.receipt_limit_hint, label(state.category), Money.format(state.category.limitPaise), Money.format(ExpenseRules.RECEIPT_REQUIRED_ABOVE_PAISE)),</span>
+<span class="pc" id="L188">                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L189">            }</span>
+<span class="fc" id="L190">            SectionCard(stringResource(R.string.receipt), modifier = Modifier.testTag(&quot;receipt_card&quot;)) {</span>
+<span class="pc bpc" id="L191" title="4 of 6 branches missed.">                val receipt = state.receipt</span>
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">                if (receipt == null) {</span>
+<span class="fc" id="L193">                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="fc" id="L194">                        OutlinedButton(onClick = openCamera, modifier = Modifier.weight(1f).testTag(&quot;take_photo&quot;)) {</span>
+<span class="pc bpc" id="L195" title="3 of 8 branches missed.">                            Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.take_photo))</span>
+<span class="fc" id="L196">                        }</span>
+<span class="pc" id="L197">                        OutlinedButton(onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },</span>
+<span class="fc" id="L198">                            modifier = Modifier.weight(1f).testTag(&quot;choose_photo&quot;)) {</span>
+<span class="pc bpc" id="L199" title="3 of 8 branches missed.">                            Icon(Icons.Outlined.PhotoLibrary, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.choose_photo))</span>
+<span class="fc" id="L200">                        }</span>
+<span class="fc" id="L201">                    }</span>
+<span class="pc bpc" id="L202" title="1 of 2 branches missed.">                } else {</span>
+<span class="nc" id="L203">                    Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">                        val bmp = remember(receipt) { BitmapFactory.decodeFile(receipt.absolutePath)?.asImageBitmap() }</span>
+<span class="nc bnc" id="L205" title="All 2 branches missed.">                        bmp?.let { Image(it, null, Modifier.size(72.dp).padding(end = 12.dp), contentScale = ContentScale.Crop) }</span>
+<span class="nc" id="L206">                        Column(Modifier.weight(1f)) {</span>
+<span class="nc" id="L207">                            when (val s = state.scan) {</span>
+<span class="nc bnc" id="L208" title="All 2 branches missed.">                                ScanResult.Reading -&gt; Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L209">                                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp))</span>
+<span class="nc" id="L210">                                    Text(stringResource(R.string.reading_receipt), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L211">                                }</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">                                is ScanResult.Found -&gt; Text(stringResource(R.string.amount_read, Money.format(s.paise)), style = MaterialTheme.typography.bodyMedium,</span>
+<span class="nc" id="L213">                                    modifier = Modifier.testTag(&quot;scan_found&quot;))</span>
+<span class="nc bnc" id="L214" title="All 2 branches missed.">                                ScanResult.NotFound -&gt; Text(stringResource(R.string.amount_not_found), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc bnc" id="L215" title="All 2 branches missed.">                                null -&gt; Unit</span>
+<span class="nc" id="L216">                            }</span>
+<span class="nc" id="L217">                        }</span>
+<span class="pc bnc" id="L218" title="All 8 branches missed.">                        IconButton(onClick = vm::removeReceipt) { Icon(Icons.Outlined.Close, stringResource(R.string.remove_receipt)) }</span>
+<span class="nc" id="L219">                    }</span>
+<span class="nc" id="L220">                }</span>
+<span class="fc" id="L221">            }</span>
+<span class="fc" id="L222">            OutlinedTextField(</span>
+<span class="pc bpc" id="L223" title="5 of 8 branches missed.">                value = state.amountText, onValueChange = vm::setAmount, label = { Text(stringResource(R.string.amount)) }, singleLine = true,</span>
+<span class="fc" id="L224">                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth().testTag(&quot;amount_field&quot;)</span>
+            )
+<span class="pc" id="L226">            OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.fillMaxWidth().testTag(&quot;expense_date&quot;)) {</span>
+<span class="pc bpc" id="L227" title="5 of 8 branches missed.">                Icon(Icons.Outlined.CalendarMonth, null); Text(&quot;  &quot; + Format.day(state.date))</span>
+<span class="fc" id="L228">            }</span>
+<span class="fc" id="L229">            OutlinedTextField(</span>
+<span class="pc bpc" id="L230" title="5 of 8 branches missed.">                value = state.description, onValueChange = vm::setDescription, label = { Text(stringResource(R.string.description)) }, minLines = 2,</span>
+<span class="fc" id="L231">                modifier = Modifier.fillMaxWidth().testTag(&quot;description_field&quot;)</span>
+            )
+<span class="pc bpc" id="L233" title="2 of 4 branches missed.">            if (state.visibleErrors.isNotEmpty()) {</span>
+<span class="nc" id="L234">                Column(Modifier.testTag(&quot;expense_errors&quot;).semantics { liveRegion = LiveRegionMode.Polite }) {</span>
+<span class="nc" id="L235">                    state.visibleErrors.forEach { Text(&quot;• &quot; + it.uiText().resolve(context), color = MaterialTheme.colorScheme.error) }</span>
+<span class="nc" id="L236">                }</span>
+            }
+<span class="fc" id="L238">            Spacer(Modifier.height(4.dp))</span>
+<span class="fc" id="L239">            LoadingButton(stringResource(R.string.submit_claim), state.submitting, onClick = vm::submit, modifier = Modifier.fillMaxWidth().testTag(&quot;submit_claim&quot;))</span>
+<span class="fc" id="L240">            Text(stringResource(R.string.offline_submit_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L241">        }</span>
+<span class="fc" id="L242">    }</span>
+
+<span class="pc bpc" id="L244" title="1 of 2 branches missed.">    if (pickingDate) {</span>
+<span class="nc" id="L245">        val ps = rememberDatePickerState(initialSelectedDateMillis = state.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())</span>
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">        DatePickerDialog(</span>
+<span class="nc" id="L247">            onDismissRequest = { pickingDate = false },</span>
+<span class="nc" id="L248">            confirmButton = {</span>
+<span class="nc bnc" id="L249" title="All 8 branches missed.">                TextButton(onClick = {</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">                    ps.selectedDateMillis?.let { vm.setDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }</span>
+<span class="nc" id="L251">                    pickingDate = false</span>
+<span class="pc bnc" id="L252" title="All 8 branches missed.">                }) { Text(stringResource(R.string.ok)) }</span>
+<span class="nc" id="L253">            },</span>
+<span class="pc bnc" id="L254" title="All 16 branches missed.">            dismissButton = { TextButton(onClick = { pickingDate = false }) { Text(stringResource(R.string.cancel)) } }</span>
+<span class="nc bnc" id="L255" title="All 8 branches missed.">        ) { DatePicker(state = ps) }</span>
+    }
+<span class="pc bpc" id="L257" title="1 of 2 branches missed.">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

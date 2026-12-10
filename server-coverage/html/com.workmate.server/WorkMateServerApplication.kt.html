@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WorkMateServerApplication.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">server</a> &gt; <a href="index.source.html" class="el_package">com.workmate.server</a> &gt; <span class="el_source">WorkMateServerApplication.kt</span></div><h1>WorkMateServerApplication.kt</h1><pre class="source lang-java linenums">package com.workmate.server
+
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.server.AccessTokenIssuer
+import com.workmate.app.server.IssuedToken
+import com.workmate.app.server.WorkMateService
+import com.workmate.server.config.WorkMateProperties
+import com.workmate.server.persistence.JpaStore
+import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.boot.runApplication
+import org.springframework.context.annotation.Bean
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.JwsHeader
+import org.springframework.security.oauth2.jwt.JwtClaimsSet
+import org.springframework.security.oauth2.jwt.JwtEncoder
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters
+import java.time.Instant
+import java.time.ZoneId
+
+<span class="fc" id="L23">@SpringBootApplication</span>
+@EnableConfigurationProperties(WorkMateProperties::class)
+<span class="fc" id="L25">class WorkMateServerApplication {</span>
+
+    /** Overridden in tests with a fixed clock; the office's time zone decides what &quot;today&quot; is. */
+    @Bean
+<span class="fc" id="L29">    fun timeProvider(props: WorkMateProperties): TimeProvider = object : TimeProvider {</span>
+<span class="fc" id="L30">        private val zone = ZoneId.of(props.zone)</span>
+<span class="nc" id="L31">        override fun now(): Instant = Instant.now()</span>
+<span class="nc" id="L32">        override fun zone(): ZoneId = zone</span>
+<span class="fc" id="L33">    }</span>
+
+<span class="fc" id="L35">    @Bean fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()</span>
+
+    /** Short-lived signed JWT: subject = employee id, plus the role for logging and clients. */
+    @Bean
+<span class="fc" id="L39">    fun accessTokenIssuer(encoder: JwtEncoder, props: WorkMateProperties, time: TimeProvider) = AccessTokenIssuer { user -&gt;</span>
+<span class="fc" id="L40">        val now = time.now()</span>
+<span class="fc" id="L41">        val seconds = props.accessTokenMinutes * 60</span>
+<span class="fc" id="L42">        val claims = JwtClaimsSet.builder()</span>
+<span class="fc" id="L43">            .issuer(&quot;workmate&quot;)</span>
+<span class="fc" id="L44">            .subject(user.id)</span>
+<span class="fc" id="L45">            .issuedAt(now)</span>
+<span class="fc" id="L46">            .expiresAt(now.plusSeconds(seconds))</span>
+<span class="fc" id="L47">            .claim(&quot;role&quot;, user.user.role)</span>
+<span class="fc" id="L48">            .build()</span>
+<span class="fc" id="L49">        val token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).tokenValue</span>
+<span class="fc" id="L50">        IssuedToken(token, seconds)</span>
+<span class="fc" id="L51">    }</span>
+
+    @Bean
+    fun workMateService(store: JpaStore, time: TimeProvider, encoder: PasswordEncoder, issuer: AccessTokenIssuer) =
+<span class="fc" id="L55">        WorkMateService(store, time, { raw, hash -&gt; encoder.matches(raw, hash) }, issuer)</span>
+}
+
+@Suppress(&quot;SpreadOperator&quot;)      // Spring Boot's own entry-point idiom
+fun main(args: Array&lt;String&gt;) {
+<span class="nc" id="L60">    runApplication&lt;WorkMateServerApplication&gt;(*args)</span>
+<span class="nc" id="L61">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

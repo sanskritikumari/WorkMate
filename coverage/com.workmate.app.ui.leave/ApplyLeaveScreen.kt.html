@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplyLeaveScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.leave</a> &gt; <span class="el_source">ApplyLeaveScreen.kt</span></div><h1>ApplyLeaveScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.leave
+
+import com.workmate.app.ui.components.uiText
+import com.workmate.app.ui.components.daysText
+import com.workmate.app.ui.components.label
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workmate.app.core.model.LeaveType
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.LoadingButton
+import com.workmate.app.ui.components.SectionCard
+import com.workmate.app.ui.components.ShowMessages
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+<span class="nc bnc" id="L62" title="All 20 branches missed.">fun ApplyLeaveScreen(onDone: () -&gt; Unit, vm: ApplyLeaveViewModel = hiltViewModel()) {</span>
+<span class="nc" id="L63">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L64">    var picking by remember { mutableStateOf&lt;String?&gt;(null) }   // &quot;from&quot; | &quot;to&quot;</span>
+<span class="nc" id="L65">    ShowMessages(vm.messages.flow)</span>
+<span class="nc" id="L66">    val context = androidx.compose.ui.platform.LocalContext.current</span>
+<span class="nc bnc" id="L67" title="All 6 branches missed.">    LaunchedEffect(state.submitted) { if (state.submitted) onDone() }</span>
+
+<span class="nc" id="L69">    Column(Modifier.fillMaxSize().imePadding()) {</span>
+<span class="nc" id="L70">        TopAppBar(</span>
+<span class="nc bnc" id="L71" title="All 8 branches missed.">            title = { Text(stringResource(R.string.apply_leave_title)) },</span>
+<span class="nc bnc" id="L72" title="All 16 branches missed.">            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } }</span>
+        )
+<span class="nc" id="L74">        Column(</span>
+<span class="nc" id="L75">            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag(&quot;apply_form&quot;),</span>
+<span class="nc" id="L76">            verticalArrangement = Arrangement.spacedBy(12.dp)</span>
+        ) {
+<span class="nc" id="L78">            SectionCard(stringResource(R.string.type)) {</span>
+<span class="nc bnc" id="L79" title="All 6 branches missed.">                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L80">                    LeaveType.entries.forEach { t -&gt;</span>
+<span class="nc bnc" id="L81" title="All 10 branches missed.">                        FilterChip(selected = state.type == t, onClick = { vm.setType(t) }, label = { Text(label(t)) },</span>
+<span class="nc" id="L82">                            modifier = Modifier.testTag(&quot;type_${t.name}&quot;))</span>
+<span class="nc" id="L83">                    }</span>
+<span class="nc" id="L84">                }</span>
+<span class="nc" id="L85">                Text(</span>
+<span class="nc bnc" id="L86" title="All 4 branches missed.">                    when (state.type) {</span>
+<span class="nc" id="L87">                        LeaveType.CASUAL -&gt; stringResource(R.string.rule_casual)</span>
+<span class="nc" id="L88">                        LeaveType.SICK -&gt; stringResource(R.string.rule_sick)</span>
+<span class="nc" id="L89">                        LeaveType.EARNED -&gt; stringResource(R.string.rule_earned)</span>
+                    },
+<span class="nc" id="L91">                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant</span>
+                )
+<span class="nc bnc" id="L93" title="All 4 branches missed.">                state.balance?.let { Text(stringResource(R.string.available, daysText(it.available)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(&quot;apply_available&quot;)) }</span>
+<span class="nc" id="L94">            }</span>
+<span class="nc" id="L95">            SectionCard(stringResource(R.string.dates)) {</span>
+<span class="nc bnc" id="L96" title="All 6 branches missed.">                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L97">                    DateButton(stringResource(R.string.from), state.from, Modifier.weight(1f).testTag(&quot;from_date&quot;)) { picking = &quot;from&quot; }</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                    DateButton(stringResource(R.string.to), state.to, Modifier.weight(1f).testTag(&quot;to_date&quot;), enabled = !state.halfDay) { picking = &quot;to&quot; }</span>
+<span class="nc" id="L99">                }</span>
+<span class="nc" id="L100">                Row(</span>
+<span class="nc" id="L101">                    verticalAlignment = Alignment.CenterVertically,</span>
+<span class="nc" id="L102">                    modifier = Modifier.fillMaxWidth().toggleable(state.halfDay, role = Role.Switch, onValueChange = vm::setHalfDay).testTag(&quot;half_day&quot;)</span>
+                ) {
+<span class="nc" id="L104">                    Text(stringResource(R.string.half_day), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))</span>
+<span class="nc" id="L105">                    Switch(checked = state.halfDay, onCheckedChange = null)</span>
+<span class="nc" id="L106">                }</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">                Text(stringResource(R.string.working_days, Format.number(state.days)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag(&quot;days_count&quot;))</span>
+<span class="nc" id="L108">            }</span>
+<span class="nc" id="L109">            OutlinedTextField(</span>
+<span class="nc bnc" id="L110" title="All 8 branches missed.">                value = state.reason, onValueChange = vm::setReason, label = { Text(stringResource(R.string.reason)) }, minLines = 3,</span>
+<span class="nc bnc" id="L111" title="All 8 branches missed.">                supportingText = { Text(&quot;${state.reason.length}/300&quot;) },</span>
+<span class="nc" id="L112">                modifier = Modifier.fillMaxWidth().testTag(&quot;reason_field&quot;)</span>
+            )
+<span class="nc bnc" id="L114" title="All 4 branches missed.">            if (state.visibleErrors.isNotEmpty()) {</span>
+<span class="nc" id="L115">                Column(Modifier.testTag(&quot;form_errors&quot;).semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {</span>
+<span class="nc" id="L116">                    state.visibleErrors.forEach { Text(&quot;• &quot; + it.uiText().resolve(context), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }</span>
+<span class="nc" id="L117">                }</span>
+            }
+<span class="nc" id="L119">            LoadingButton(stringResource(R.string.submit_request), state.submitting, onClick = vm::submit, modifier = Modifier.fillMaxWidth().testTag(&quot;submit_leave&quot;))</span>
+<span class="nc" id="L120">            Text(stringResource(R.string.offline_submit_hint),</span>
+<span class="nc" id="L121">                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="nc" id="L122">        }</span>
+<span class="nc" id="L123">    }</span>
+
+<span class="nc bnc" id="L125" title="All 4 branches missed.">    picking?.let { which -&gt;</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        val initial = if (which == &quot;from&quot;) state.from else state.to</span>
+<span class="nc" id="L127">        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())</span>
+<span class="nc" id="L128">        DatePickerDialog(</span>
+<span class="nc" id="L129">            onDismissRequest = { picking = null },</span>
+<span class="nc" id="L130">            confirmButton = {</span>
+<span class="nc bnc" id="L131" title="All 8 branches missed.">                TextButton(onClick = {</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">                    pickerState.selectedDateMillis?.let { ms -&gt;</span>
+<span class="nc" id="L133">                        val d = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()</span>
+<span class="nc bnc" id="L134" title="All 2 branches missed.">                        if (which == &quot;from&quot;) vm.setFrom(d) else vm.setTo(d)</span>
+<span class="nc" id="L135">                    }</span>
+<span class="nc" id="L136">                    picking = null</span>
+<span class="nc bnc" id="L137" title="All 8 branches missed.">                }) { Text(stringResource(R.string.ok)) }</span>
+<span class="nc" id="L138">            },</span>
+<span class="nc bnc" id="L139" title="All 16 branches missed.">            dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.cancel)) } }</span>
+<span class="nc bnc" id="L140" title="All 8 branches missed.">        ) { DatePicker(state = pickerState) }</span>
+<span class="nc" id="L141">    }</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L145" title="All 4 branches missed.">private fun DateButton(label: String, date: LocalDate, modifier: Modifier, enabled: Boolean = true, onClick: () -&gt; Unit) {</span>
+<span class="nc bnc" id="L146" title="All 4 branches missed.">    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier) {</span>
+<span class="nc bnc" id="L147" title="All 6 branches missed.">        Icon(Icons.Outlined.CalendarMonth, null)</span>
+<span class="nc" id="L148">        Column(Modifier.padding(start = 8.dp)) {</span>
+<span class="nc" id="L149">            Text(label, style = MaterialTheme.typography.labelSmall)</span>
+<span class="nc" id="L150">            Text(Format.day(date), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L151">        }</span>
+<span class="nc" id="L152">    }</span>
+<span class="nc" id="L153">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.server.ApiTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:50" hostname="runnervm5g69j" time="5.397">
+  <properties/>
+  <testcase name="manager decides once, others get 403 or 409()" classname="com.workmate.server.ApiTest" time="1.89"/>
+  <testcase name="employee applies for leave, idempotently, and business rules are enforced()" classname="com.workmate.server.ApiTest" time="0.517"/>
+  <testcase name="attendance upsert, corrections, expenses with receipts()" classname="com.workmate.server.ApiTest" time="0.776"/>
+  <testcase name="two simultaneous decisions - exactly one wins()" classname="com.workmate.server.ApiTest" time="0.511"/>
+  <testcase name="manager views - team today, inbox, calendar, directory()" classname="com.workmate.server.ApiTest" time="0.767"/>
+  <testcase name="access tokens expire after 15 minutes and refresh tokens rotate()" classname="com.workmate.server.ApiTest" time="0.461"/>
+  <testcase name="login, wrong password, missing and forged tokens()" classname="com.workmate.server.ApiTest" time="0.465"/>
+  <system-out><![CDATA[06:11:36.949 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.workmate.server.WorkMateServerApplication for test class com.workmate.server.ApiTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.5)
+
+2026-12-10T06:11:37.971Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.ApiTest              : Starting ApiTest using Java 17.0.21.1 with PID 3588 (started by runner in /home/runner/work/WorkMate/WorkMate/server)
+2026-12-10T06:11:37.973Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.ApiTest              : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T06:11:40.408Z  INFO 3588 --- [workmate-server] [    Test worker] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-10T06:11:40.547Z  INFO 3588 --- [workmate-server] [    Test worker] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 124 ms. Found 9 JPA repository interfaces.
+2026-12-10T06:11:42.036Z  INFO 3588 --- [workmate-server] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-10T06:11:42.379Z  INFO 3588 --- [workmate-server] [    Test worker] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@30b0de1d
+2026-12-10T06:11:42.382Z  INFO 3588 --- [workmate-server] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-10T06:11:42.430Z  INFO 3588 --- [workmate-server] [    Test worker] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:5432/workmate (PostgreSQL 16.16)
+2026-12-10T06:11:42.482Z  INFO 3588 --- [workmate-server] [    Test worker] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-10T06:11:42.489Z  INFO 3588 --- [workmate-server] [    Test worker] o.f.core.internal.command.DbValidate     : Successfully validated 1 migration (execution time 00:00.027s)
+2026-12-10T06:11:42.523Z  INFO 3588 --- [workmate-server] [    Test worker] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-10T06:11:42.609Z  INFO 3588 --- [workmate-server] [    Test worker] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-10T06:11:42.653Z  INFO 3588 --- [workmate-server] [    Test worker] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - init"
+2026-12-10T06:11:42.774Z  INFO 3588 --- [workmate-server] [    Test worker] o.f.core.internal.command.DbMigrate      : Successfully applied 1 migration to schema "public", now at version v1 (execution time 00:00.086s)
+2026-12-10T06:11:43.001Z  INFO 3588 --- [workmate-server] [    Test worker] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-10T06:11:43.098Z  INFO 3588 --- [workmate-server] [    Test worker] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-10T06:11:43.154Z  INFO 3588 --- [workmate-server] [    Test worker] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-10T06:11:43.708Z  INFO 3588 --- [workmate-server] [    Test worker] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-10T06:11:45.227Z  INFO 3588 --- [workmate-server] [    Test worker] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-10T06:11:45.290Z  INFO 3588 --- [workmate-server] [    Test worker] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-10T06:11:46.563Z  INFO 3588 --- [workmate-server] [    Test worker] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-10T06:11:47.987Z  INFO 3588 --- [workmate-server] [    Test worker] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-10T06:11:49.017Z  INFO 3588 --- [workmate-server] [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-10T06:11:49.017Z  INFO 3588 --- [workmate-server] [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-10T06:11:49.020Z  INFO 3588 --- [workmate-server] [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+2026-12-10T06:11:49.117Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.ApiTest              : Started ApiTest in 11.858 seconds (process running for 14.136)
+2026-12-10T06:11:50.014Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:11:51.007Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:11:52.259Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:11:52.737Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:11:53.525Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:11:54.044Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:11:54.804Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:11:55.242Z  INFO 3588 --- [workmate-server] [    Test worker] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

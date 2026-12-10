@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SessionStore.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.security</a> &gt; <span class="el_source">SessionStore.kt</span></div><h1>SessionStore.kt</h1><pre class="source lang-java linenums">package com.workmate.app.core.security
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.workmate.app.core.model.OfficeConfig
+import com.workmate.app.core.model.User
+import com.workmate.app.core.network.OfficeConfigDto
+import com.workmate.app.core.network.UserDto
+import com.workmate.app.core.network.toDto
+import com.workmate.app.core.network.toModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+import java.time.Instant
+import javax.inject.Inject
+import javax.inject.Singleton
+
+<span class="fc" id="L28">enum class ThemeMode { SYSTEM, LIGHT, DARK }</span>
+
+<span class="pc" id="L30">data class AppSettings(val biometricLock: Boolean = false, val theme: ThemeMode = ThemeMode.SYSTEM, val lastSync: Instant? = null)</span>
+
+<span class="pc" id="L32">data class Session(val token: String, val user: User, val refreshToken: String = &quot;&quot;)</span>
+
+/**
+ * The signed-in session and app settings, in DataStore. The token is stored ENCRYPTED (Keystore AES-GCM);
+ * a copy is kept in memory because OkHttp's interceptor needs it synchronously.
+ */
+<span class="fc" id="L38">@Singleton</span>
+<span class="fc" id="L39">class SessionStore @Inject constructor(</span>
+<span class="fc" id="L40">    private val dataStore: DataStore&lt;Preferences&gt;,</span>
+<span class="fc" id="L41">    private val cipher: TokenCipher,</span>
+<span class="fc" id="L42">    private val json: Json</span>
+) {
+<span class="fc" id="L44">    private val keyToken = stringPreferencesKey(&quot;token_enc&quot;)</span>
+<span class="fc" id="L45">    private val keyRefresh = stringPreferencesKey(&quot;refresh_enc&quot;)</span>
+<span class="fc" id="L46">    private val keyUser = stringPreferencesKey(&quot;user&quot;)</span>
+<span class="fc" id="L47">    private val keyConfig = stringPreferencesKey(&quot;office_config&quot;)</span>
+<span class="fc" id="L48">    private val keyBiometric = booleanPreferencesKey(&quot;biometric_lock&quot;)</span>
+<span class="fc" id="L49">    private val keyTheme = stringPreferencesKey(&quot;theme&quot;)</span>
+<span class="fc" id="L50">    private val keyLastSync = longPreferencesKey(&quot;last_sync&quot;)</span>
+
+<span class="fc" id="L52">    private val _session = MutableStateFlow&lt;Session?&gt;(null)</span>
+<span class="fc" id="L53">    val session: StateFlow&lt;Session?&gt; = _session.asStateFlow()</span>
+
+<span class="fc" id="L55">    private val _loaded = MutableStateFlow(false)</span>
+<span class="fc" id="L56">    val loaded: StateFlow&lt;Boolean&gt; = _loaded.asStateFlow()</span>
+
+<span class="fc" id="L58">    private val _unauthorized = MutableSharedFlow&lt;Unit&gt;(extraBufferCapacity = 1)</span>
+    /** Emits when the server answered 401: the app signs out. */
+<span class="fc" id="L60">    val unauthorized: SharedFlow&lt;Unit&gt; = _unauthorized</span>
+
+<span class="fc" id="L62">    val settings: Flow&lt;AppSettings&gt; = dataStore.data.map { p -&gt;</span>
+        AppSettings(
+            biometricLock = p[keyBiometric] ?: false,
+            theme = p[keyTheme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            lastSync = p[keyLastSync]?.let(Instant::ofEpochMilli)
+        )
+    }
+
+<span class="fc" id="L70">    val officeConfig: Flow&lt;OfficeConfig?&gt; = dataStore.data.map { p -&gt;</span>
+        p[keyConfig]?.let { runCatching { json.decodeFromString&lt;OfficeConfigDto&gt;(it).toModel() }.getOrNull() }
+    }
+
+<span class="fc bfc" id="L74" title="All 2 branches covered.">    fun cachedToken(): String? = _session.value?.token</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">    fun currentUser(): User? = _session.value?.user</span>
+
+    /** Reads the stored session once at start-up. A token that cannot be decrypted means &quot;signed out&quot;. */
+<span class="fc" id="L78">    suspend fun load() {</span>
+<span class="fc" id="L79">        val p = dataStore.data.first()</span>
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        val token = p[keyToken]?.let { runCatching { cipher.decrypt(it) }.getOrNull() }</span>
+<span class="pc bpc" id="L81" title="1 of 4 branches missed.">        val user = p[keyUser]?.let { runCatching { json.decodeFromString&lt;UserDto&gt;(it).toModel() }.getOrNull() }</span>
+<span class="pc bpc" id="L82" title="1 of 6 branches missed.">        val refresh = p[keyRefresh]?.let { runCatching { cipher.decrypt(it) }.getOrNull() }.orEmpty()</span>
+<span class="pc bpc" id="L83" title="1 of 4 branches missed.">        _session.value = if (token != null &amp;&amp; user != null) Session(token, user, refresh) else null</span>
+<span class="fc" id="L84">        _loaded.value = true</span>
+<span class="fc" id="L85">    }</span>
+
+<span class="pc bfc" id="L87" title="All 2 branches covered.">    suspend fun ensureLoaded() { if (!_loaded.value) load() }</span>
+
+<span class="nc" id="L89">    suspend fun save(token: String, user: User, refreshToken: String = &quot;&quot;) {</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        dataStore.edit {</span>
+<span class="fc" id="L91">            it[keyToken] = cipher.encrypt(token)</span>
+<span class="fc" id="L92">            it[keyRefresh] = cipher.encrypt(refreshToken)</span>
+<span class="fc" id="L93">            it[keyUser] = json.encodeToString(UserDto.serializer(), user.toDto())</span>
+<span class="fc" id="L94">        }</span>
+<span class="fc" id="L95">        _session.value = Session(token, user, refreshToken)</span>
+<span class="fc" id="L96">    }</span>
+
+    /** After a refresh: both tokens are replaced (the old refresh token is now invalid). */
+    suspend fun updateTokens(token: String, refreshToken: String) {
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        val current = _session.value ?: return</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        dataStore.edit {</span>
+<span class="fc" id="L102">            it[keyToken] = cipher.encrypt(token)</span>
+<span class="fc" id="L103">            it[keyRefresh] = cipher.encrypt(refreshToken)</span>
+<span class="fc" id="L104">        }</span>
+<span class="fc" id="L105">        _session.value = current.copy(token = token, refreshToken = refreshToken)</span>
+<span class="fc" id="L106">    }</span>
+
+<span class="pc bpc" id="L108" title="4 of 8 branches missed.">    fun cachedRefreshToken(): String? = _session.value?.refreshToken?.takeIf { it.isNotEmpty() }</span>
+
+    suspend fun saveConfig(dto: OfficeConfigDto) {
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        dataStore.edit { it[keyConfig] = json.encodeToString(OfficeConfigDto.serializer(), dto) }</span>
+<span class="nc" id="L112">    }</span>
+
+    suspend fun clear() {
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        dataStore.edit { it.remove(keyToken); it.remove(keyRefresh); it.remove(keyUser); it.remove(keyConfig); it.remove(keyLastSync) }</span>
+<span class="fc" id="L116">        _session.value = null</span>
+<span class="fc" id="L117">    }</span>
+
+<span class="fc" id="L119">    fun onUnauthorized() { _unauthorized.tryEmit(Unit) }</span>
+
+<span class="nc bnc" id="L121" title="All 4 branches missed.">    suspend fun setBiometricLock(enabled: Boolean) = dataStore.edit { it[keyBiometric] = enabled }.let { }</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">    suspend fun setTheme(theme: ThemeMode) = dataStore.edit { it[keyTheme] = theme.name }.let { }</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">    suspend fun setLastSync(at: Instant) = dataStore.edit { it[keyLastSync] = at.toEpochMilli() }.let { }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

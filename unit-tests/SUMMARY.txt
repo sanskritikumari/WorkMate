@@ -1,0 +1,21 @@
+test                       com.workmate.app.rules.AttendanceRulesTest                               10   0    0.27s
+test                       com.workmate.app.rules.DirectoryAndCalendarTest                           4   0    0.12s
+test                       com.workmate.app.rules.ExpenseRulesTest                                   6   0    0.10s
+test                       com.workmate.app.rules.LeaveRulesTest                                    19   0    0.06s
+test                       com.workmate.app.rules.ReceiptParserTest                                  6   0    0.07s
+test                       com.workmate.app.rules.RegularizationRulesTest                            9   0    0.03s
+test                       com.workmate.app.server.WorkMateServiceTest                              12   0    0.24s
+testLiveDebugUnitTest      com.workmate.app.contract.ServerContractTest                              3   0    0.03s
+testLiveDebugUnitTest      com.workmate.app.security.TokenAndPinningTest                             7   0    3.89s
+testLiveDebugUnitTest      com.workmate.app.util.FormatAndSchedulingTest                             4   0    0.05s
+testLiveDebugUnitTest      com.workmate.app.util.WidgetStateTest                                     1   0    0.04s
+testMockDebugUnitTest      com.workmate.app.integration.FeatureIntegrationTest                       9   0    9.30s
+testMockDebugUnitTest      com.workmate.app.integration.OfflineSyncIntegrationTest                  12   0    1.44s
+testMockDebugUnitTest      com.workmate.app.integration.ViewModelAndWorkerTest                      11   0    1.12s
+testMockDebugUnitTest      com.workmate.app.mock.MockBackendTest                                    13   0    0.17s
+testMockDebugUnitTest      com.workmate.app.screenshots.ScreenshotTest                               7   0   12.53s
+testMockDebugUnitTest      com.workmate.app.security.TokenAndPinningTest                             7   0    0.90s
+testMockDebugUnitTest      com.workmate.app.util.FormatAndSchedulingTest                             4   0    0.01s
+testMockDebugUnitTest      com.workmate.app.util.WidgetStateTest                                     1   0    0.00s
+
+TOTAL 145 tests, 0 failures

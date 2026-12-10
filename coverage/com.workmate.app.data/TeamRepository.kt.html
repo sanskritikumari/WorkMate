@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeamRepository.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.data</a> &gt; <span class="el_source">TeamRepository.kt</span></div><h1>TeamRepository.kt</h1><pre class="source lang-java linenums">package com.workmate.app.data
+
+import com.workmate.app.core.model.ExpenseClaim
+import com.workmate.app.core.model.LeaveRequest
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.RegularizationRequest
+import com.workmate.app.core.model.TeamMemberToday
+import com.workmate.app.core.network.AppError
+import com.workmate.app.core.network.DecisionDto
+import com.workmate.app.core.network.WorkMateApi
+import com.workmate.app.core.network.apiCall
+import com.workmate.app.core.network.toModel
+import com.workmate.app.core.security.SessionStore
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.Base64
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Everything waiting for a manager's decision. */
+<span class="pc" id="L24">data class Approvals(</span>
+<span class="pc" id="L25">    val leaves: List&lt;LeaveRequest&gt; = emptyList(),</span>
+<span class="pc" id="L26">    val regularizations: List&lt;RegularizationRequest&gt; = emptyList(),</span>
+<span class="pc" id="L27">    val expenses: List&lt;ExpenseClaim&gt; = emptyList()</span>
+) {
+<span class="pc bpc" id="L29" title="1 of 2 branches missed.">    val pendingCount get() = leaves.count { it.status == LeaveStatus.PENDING } +</span>
+<span class="pc bpc" id="L30" title="2 of 4 branches missed.">        regularizations.count { it.status == LeaveStatus.PENDING } + expenses.count { it.status == LeaveStatus.PENDING }</span>
+<span class="nc" id="L31">}</span>
+
+/** Manager features. Decisions are deliberately online-only: a decision must be checked against the latest state. */
+<span class="fc" id="L34">@Singleton</span>
+<span class="fc" id="L35">class TeamRepository @Inject constructor(private val api: WorkMateApi, private val session: SessionStore) {</span>
+<span class="fc" id="L36">    private val _pendingCount = MutableStateFlow(0)</span>
+<span class="fc" id="L37">    val pendingCount: StateFlow&lt;Int&gt; = _pendingCount.asStateFlow()</span>
+
+<span class="pc bpc" id="L39" title="1 of 6 branches missed.">    private fun requireManager() { if (session.currentUser()?.isManager != true) throw AppError.Validation(&quot;Managers only&quot;) }</span>
+
+<span class="pc" id="L41">    suspend fun requests(pendingOnly: Boolean): Result&lt;List&lt;LeaveRequest&gt;&gt; = runCatching { requireManager() }</span>
+<span class="pc bpc" id="L42" title="7 of 8 branches missed.">        .mapCatching { apiCall { api.teamRequests(if (pendingOnly) &quot;PENDING&quot; else null) }.getOrThrow().map { it.toModel() } }</span>
+
+    /** Leave, attendance corrections and expense claims, fetched in parallel. */
+<span class="pc" id="L45">    suspend fun approvals(pendingOnly: Boolean): Result&lt;Approvals&gt; = runCatching {</span>
+<span class="fc" id="L46">        requireManager()</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        val status = if (pendingOnly) &quot;PENDING&quot; else null</span>
+<span class="fc" id="L48">        coroutineScope {</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">            val l = async { apiCall { api.teamRequests(status) }.getOrThrow().map { it.toModel() } }</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            val r = async { apiCall { api.teamRegularizations(status) }.getOrThrow().map { it.toModel() } }</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">            val e = async { apiCall { api.teamExpenses(status) }.getOrThrow().map { it.toModel() } }</span>
+<span class="fc" id="L52">            Approvals(l.await(), r.await(), e.await())</span>
+        }
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">    }.onSuccess { _pendingCount.value = it.pendingCount }</span>
+
+<span class="fc" id="L56">    suspend fun refreshPendingCount(): Result&lt;Unit&gt; =</span>
+<span class="pc bpc" id="L57" title="5 of 10 branches missed.">        if (session.currentUser()?.isManager == true) approvals(pendingOnly = true).map { } else Result.success(Unit)</span>
+
+<span class="fc bfc" id="L59" title="All 2 branches covered.">    private fun &lt;T&gt; Result&lt;T&gt;.decremented() = onSuccess { _pendingCount.value = (_pendingCount.value - 1).coerceAtLeast(0) }</span>
+    private fun needsComment(approve: Boolean, comment: String) =
+<span class="fc bfc" id="L61" title="All 4 branches covered.">        if (!approve &amp;&amp; comment.isBlank()) Result.failure&lt;Nothing&gt;(AppError.Validation(&quot;Please add a reason for rejecting&quot;)) else null</span>
+
+<span class="fc" id="L63">    suspend fun decide(id: String, approve: Boolean, comment: String): Result&lt;LeaveRequest&gt; =</span>
+<span class="pc bpc" id="L64" title="1 of 10 branches missed.">        needsComment(approve, comment) ?: apiCall { api.decide(id, DecisionDto(approve, comment.trim())) }.map { it.toModel() }.decremented()</span>
+
+<span class="fc" id="L66">    suspend fun decideRegularization(id: String, approve: Boolean, comment: String): Result&lt;RegularizationRequest&gt; =</span>
+<span class="pc bpc" id="L67" title="5 of 10 branches missed.">        needsComment(approve, comment) ?: apiCall { api.decideRegularization(id, DecisionDto(approve, comment.trim())) }.map { it.toModel() }.decremented()</span>
+
+<span class="fc" id="L69">    suspend fun decideExpense(id: String, approve: Boolean, comment: String): Result&lt;ExpenseClaim&gt; =</span>
+<span class="pc bpc" id="L70" title="4 of 10 branches missed.">        needsComment(approve, comment) ?: apiCall { api.decideExpense(id, DecisionDto(approve, comment.trim())) }.map { it.toModel() }.decremented()</span>
+
+<span class="pc bpc" id="L72" title="2 of 4 branches missed.">    suspend fun receipt(expenseId: String): Result&lt;ByteArray&gt; = apiCall { api.receipt(expenseId) }.map { Base64.getDecoder().decode(it.jpegBase64) }</span>
+
+<span class="pc bpc" id="L74" title="1 of 4 branches missed.">    suspend fun today(): Result&lt;List&lt;TeamMemberToday&gt;&gt; = apiCall { api.teamToday() }.map { l -&gt; l.map { it.toModel() } }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

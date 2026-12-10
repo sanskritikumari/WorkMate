@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MockBackend.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.mock</a> &gt; <span class="el_source">MockBackend.kt</span></div><h1>MockBackend.kt</h1><pre class="source lang-java linenums">package com.workmate.app.mock
+
+import com.workmate.app.core.network.AttendanceDto
+import com.workmate.app.core.network.DecisionDto
+import com.workmate.app.core.network.ErrorDto
+import com.workmate.app.core.network.NewExpenseDto
+import com.workmate.app.core.network.NewLeaveDto
+import com.workmate.app.core.network.NewRegularizationDto
+import com.workmate.app.core.network.RefreshRequest
+import com.workmate.app.core.util.DemoControls
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.server.AccessTokenIssuer
+import com.workmate.app.server.ApiResult
+import com.workmate.app.server.DemoData
+import com.workmate.app.server.InMemoryStore
+import com.workmate.app.server.IssuedToken
+import com.workmate.app.server.StoreState
+import com.workmate.app.server.StoredUser
+import com.workmate.app.server.WorkMateService
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
+import java.io.File
+import java.time.Instant
+import java.util.UUID
+
+<span class="fc" id="L27">class MockResponse(val code: Int, val body: String)</span>
+
+/**
+ * The WorkMate server, running inside the demo app. HTTP routing and opaque access tokens live
+ * here; all behaviour comes from the shared [WorkMateService], the same code the Spring Boot
+ * server runs. State is saved to a JSON file so it survives restarts and can be shared by the
+ * employee and manager accounts on one phone.
+ */
+<span class="fc" id="L35">class MockBackend(</span>
+<span class="fc" id="L36">    private val stateFile: File?,</span>
+<span class="fc" id="L37">    private val time: TimeProvider,</span>
+<span class="fc" id="L38">    private val json: Json</span>
+) : DemoControls {
+
+    companion object { const val ACCESS_TOKEN_SECONDS = 15 * 60L }
+
+<span class="fc" id="L43">    @Volatile var latencyMs: Long = 0</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">    private val store = InMemoryStore(load() ?: DemoData.seed(time).also { save(it) })</span>
+
+<span class="fc" id="L46">    private val issuer = AccessTokenIssuer { user -&gt;</span>
+<span class="fc" id="L47">        val token = &quot;wm_&quot; + UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;)</span>
+<span class="fc" id="L48">        store.state.accessTokens[token] = &quot;${user.id}|${time.now().plusSeconds(ACCESS_TOKEN_SECONDS)}&quot;</span>
+<span class="fc" id="L49">        IssuedToken(token, ACCESS_TOKEN_SECONDS)</span>
+    }
+<span class="fc" id="L51">    private val service = WorkMateService(store, time, { raw, hash -&gt; raw == hash }, issuer)</span>
+
+<span class="pc" id="L53">    override val available = true</span>
+
+<span class="fc" id="L55">    @Synchronized override fun resetDemoData() { store.state = DemoData.seed(time); save(store.state) }</span>
+
+    private fun authenticate(token: String?): StoredUser? {
+<span class="fc bfc" id="L58" title="All 4 branches covered.">        val entry = token?.let { store.state.accessTokens[it] } ?: return null</span>
+<span class="fc" id="L59">        val (userId, expires) = entry.split('|', limit = 2)</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (Instant.parse(expires).isBefore(time.now())) return null</span>
+<span class="fc" id="L61">        return store.user(userId)</span>
+    }
+
+    @Synchronized
+    fun handle(method: String, path: String, query: Map&lt;String, String&gt;, body: String?, token: String?): MockResponse {
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        val s = path.trim('/').split('/').filter { it.isNotEmpty() }</span>
+<span class="fc" id="L67">        val result: MockResponse = try {</span>
+<span class="fc" id="L68">            when {</span>
+<span class="fc bfc" id="L69" title="All 4 branches covered.">                method == &quot;POST&quot; &amp;&amp; s == listOf(&quot;auth&quot;, &quot;login&quot;) -&gt; send(service.login(decode(body)))</span>
+<span class="fc bfc" id="L70" title="All 4 branches covered.">                method == &quot;POST&quot; &amp;&amp; s == listOf(&quot;auth&quot;, &quot;refresh&quot;) -&gt; send(service.refresh(decode&lt;RefreshRequest&gt;(body).refreshToken))</span>
+                else -&gt; {
+<span class="fc bfc" id="L72" title="All 2 branches covered.">                    val me = authenticate(token) ?: return error(401, &quot;UNAUTHORIZED&quot;, &quot;Missing, invalid or expired token&quot;)</span>
+<span class="fc" id="L73">                    route(method, s, query, body, me)</span>
+                }
+            }
+<span class="fc" id="L76">        } catch (e: BadRequest) {</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">            error(400, &quot;BAD_REQUEST&quot;, e.message ?: &quot;Bad request&quot;)</span>
+        }
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (method != &quot;GET&quot;) save(store.state)</span>
+<span class="fc" id="L80">        return result</span>
+    }
+
+    @Suppress(&quot;CyclomaticComplexMethod&quot;)      // a flat routing table: one line per endpoint
+<span class="fc" id="L84">    private fun route(method: String, s: List&lt;String&gt;, q: Map&lt;String, String&gt;, body: String?, me: StoredUser): MockResponse = when {</span>
+<span class="fc bfc" id="L85" title="All 4 branches covered.">        method == &quot;POST&quot; &amp;&amp; s == listOf(&quot;auth&quot;, &quot;logout&quot;) -&gt; send(service.logout(decode&lt;RefreshRequest&gt;(body).refreshToken))</span>
+<span class="pc bpc" id="L86" title="1 of 4 branches missed.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;me&quot;) -&gt; send(service.me(me))</span>
+<span class="fc bfc" id="L87" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;config&quot;) -&gt; send(service.config())</span>
+<span class="fc bfc" id="L88" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;announcements&quot;) -&gt; send(service.announcements())</span>
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;directory&quot;) -&gt; send(service.directory())</span>
+
+<span class="pc bpc" id="L91" title="3 of 8 branches missed.">        method == &quot;PUT&quot; &amp;&amp; s.size == 2 &amp;&amp; s[0] == &quot;attendance&quot; &amp;&amp; s[1] != &quot;regularizations&quot; -&gt; send(service.putAttendance(me, s[1], decode&lt;AttendanceDto&gt;(body)))</span>
+<span class="fc bfc" id="L92" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;attendance&quot;) -&gt; send(service.attendance(me, q[&quot;month&quot;]))</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;attendance&quot;, &quot;regularizations&quot;) -&gt; send(service.myRegularizations(me))</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">        method == &quot;POST&quot; &amp;&amp; s == listOf(&quot;attendance&quot;, &quot;regularizations&quot;) -&gt; send(service.applyRegularization(me, decode&lt;NewRegularizationDto&gt;(body)))</span>
+
+<span class="fc bfc" id="L96" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;leave&quot;, &quot;balances&quot;) -&gt; send(service.leaveBalances(me))</span>
+<span class="fc bfc" id="L97" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;leave&quot;, &quot;requests&quot;) -&gt; send(service.myLeaves(me))</span>
+<span class="fc bfc" id="L98" title="All 4 branches covered.">        method == &quot;POST&quot; &amp;&amp; s == listOf(&quot;leave&quot;, &quot;requests&quot;) -&gt; send(service.applyLeave(me, decode&lt;NewLeaveDto&gt;(body)))</span>
+<span class="pc bpc" id="L99" title="2 of 10 branches missed.">        method == &quot;POST&quot; &amp;&amp; s.size == 4 &amp;&amp; s[0] == &quot;leave&quot; &amp;&amp; s[1] == &quot;requests&quot; &amp;&amp; s[3] == &quot;cancel&quot; -&gt; send(service.cancelLeave(me, s[2]))</span>
+
+<span class="fc bfc" id="L101" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;expenses&quot;) -&gt; send(service.myExpenses(me))</span>
+<span class="fc bfc" id="L102" title="All 4 branches covered.">        method == &quot;POST&quot; &amp;&amp; s == listOf(&quot;expenses&quot;) -&gt; send(service.applyExpense(me, decode&lt;NewExpenseDto&gt;(body)))</span>
+
+<span class="fc bfc" id="L104" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;team&quot;, &quot;requests&quot;) -&gt; send(service.teamLeaves(me, q[&quot;status&quot;]))</span>
+<span class="pc bpc" id="L105" title="3 of 10 branches missed.">        method == &quot;POST&quot; &amp;&amp; s.size == 4 &amp;&amp; s[0] == &quot;team&quot; &amp;&amp; s[1] == &quot;requests&quot; &amp;&amp; s[3] == &quot;decision&quot; -&gt; send(service.decideLeave(me, s[2], decode&lt;DecisionDto&gt;(body)))</span>
+<span class="fc bfc" id="L106" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;team&quot;, &quot;regularizations&quot;) -&gt; send(service.teamRegularizations(me, q[&quot;status&quot;]))</span>
+<span class="pc bpc" id="L107" title="3 of 10 branches missed.">        method == &quot;POST&quot; &amp;&amp; s.size == 4 &amp;&amp; s[0] == &quot;team&quot; &amp;&amp; s[1] == &quot;regularizations&quot; &amp;&amp; s[3] == &quot;decision&quot; -&gt;</span>
+<span class="fc" id="L108">            send(service.decideRegularization(me, s[2], decode&lt;DecisionDto&gt;(body)))</span>
+<span class="fc bfc" id="L109" title="All 4 branches covered.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;team&quot;, &quot;expenses&quot;) -&gt; send(service.teamExpenses(me, q[&quot;status&quot;]))</span>
+<span class="pc bpc" id="L110" title="4 of 10 branches missed.">        method == &quot;POST&quot; &amp;&amp; s.size == 4 &amp;&amp; s[0] == &quot;team&quot; &amp;&amp; s[1] == &quot;expenses&quot; &amp;&amp; s[3] == &quot;decision&quot; -&gt; send(service.decideExpense(me, s[2], decode&lt;DecisionDto&gt;(body)))</span>
+<span class="pc bpc" id="L111" title="4 of 10 branches missed.">        method == &quot;GET&quot; &amp;&amp; s.size == 4 &amp;&amp; s[0] == &quot;team&quot; &amp;&amp; s[1] == &quot;expenses&quot; &amp;&amp; s[3] == &quot;receipt&quot; -&gt; send(service.receipt(me, s[2]))</span>
+<span class="pc bpc" id="L112" title="1 of 4 branches missed.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;team&quot;, &quot;today&quot;) -&gt; send(service.teamToday(me))</span>
+<span class="pc bpc" id="L113" title="1 of 4 branches missed.">        method == &quot;GET&quot; &amp;&amp; s == listOf(&quot;team&quot;, &quot;calendar&quot;) -&gt; send(service.teamCalendar(me, q[&quot;month&quot;]))</span>
+<span class="fc" id="L114">        else -&gt; error(404, &quot;NOT_FOUND&quot;, &quot;No route for $method /${s.joinToString(&quot;/&quot;)}&quot;)</span>
+<span class="fc" id="L115">    }</span>
+
+<span class="fc" id="L117">    private class BadRequest(message: String) : Exception(message)</span>
+
+    private inline fun &lt;reified T&gt; decode(body: String?): T =
+        runCatching { json.decodeFromString&lt;T&gt;(body ?: &quot;&quot;) }.getOrElse { throw BadRequest(&quot;Malformed JSON body&quot;) }
+
+    private inline fun &lt;reified T&gt; send(r: ApiResult&lt;T&gt;): MockResponse = when (r) {
+        is ApiResult.Ok -&gt; if (r.value is Unit) MockResponse(r.status, &quot;&quot;) else MockResponse(r.status, json.encodeToString(serializer&lt;T&gt;() as KSerializer&lt;T&gt;, r.value))
+        is ApiResult.Err -&gt; error(r.status, r.code, r.message)
+    }
+
+<span class="fc" id="L127">    private fun error(code: Int, err: String, message: String) = MockResponse(code, json.encodeToString(ErrorDto.serializer(), ErrorDto(err, message)))</span>
+
+<span class="pc bpc" id="L129" title="1 of 6 branches missed.">    private fun load(): StoreState? = stateFile?.takeIf { it.exists() }?.let {</span>
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        runCatching { json.decodeFromString(StoreState.serializer(), it.readText()) }.getOrNull()</span>
+<span class="fc" id="L131">    }</span>
+
+    private fun save(s: StoreState) {
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        val f = stateFile ?: return</span>
+<span class="fc" id="L135">        val tmp = File(f.parentFile, f.name + &quot;.tmp&quot;)</span>
+<span class="fc" id="L136">        tmp.writeText(json.encodeToString(StoreState.serializer(), s))</span>
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }</span>
+<span class="fc" id="L138">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

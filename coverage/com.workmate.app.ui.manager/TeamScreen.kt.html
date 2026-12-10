@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeamScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.manager</a> &gt; <span class="el_source">TeamScreen.kt</span></div><h1>TeamScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.manager
+
+import com.workmate.app.ui.components.relativeTime
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workmate.app.R
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.PresenceStatus
+import com.workmate.app.core.model.TeamMemberToday
+import com.workmate.app.core.rules.Money
+import com.workmate.app.ui.components.EmptyState
+import com.workmate.app.ui.components.ErrorBox
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.LeaveStatusPill
+import com.workmate.app.ui.components.LoadingBox
+import com.workmate.app.ui.components.Pill
+import com.workmate.app.ui.components.SectionCard
+import com.workmate.app.ui.components.ShowMessages
+import com.workmate.app.ui.components.daysText
+import com.workmate.app.ui.components.label
+import com.workmate.app.ui.components.res
+import com.workmate.app.ui.theme.LocalStatusColors
+
+@Composable
+<span class="pc bpc" id="L74" title="4 of 14 branches missed.">fun TeamScreen(vm: TeamViewModel = hiltViewModel()) {</span>
+<span class="fc" id="L75">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="pc" id="L76">    var rejecting by remember { mutableStateOf&lt;ApprovalItem?&gt;(null) }</span>
+<span class="fc" id="L77">    ShowMessages(vm.messages.flow)</span>
+
+<span class="fc" id="L79">    Column(Modifier.fillMaxSize()) {</span>
+<span class="fc" id="L80">        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp)) {</span>
+<span class="fc" id="L81">            Text(stringResource(R.string.my_team), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))</span>
+<span class="pc bpc" id="L82" title="3 of 8 branches missed.">            IconButton(onClick = vm::refresh, modifier = Modifier.testTag(&quot;team_refresh&quot;)) { Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh)) }</span>
+<span class="fc" id="L83">        }</span>
+<span class="fc" id="L84">        TabRow(selectedTabIndex = state.tab) {</span>
+<span class="pc bpc" id="L85" title="9 of 16 branches missed.">            Tab(selected = state.tab == 0, onClick = { vm.selectTab(0) }, text = { Text(stringResource(R.string.tab_approvals)) }, modifier = Modifier.testTag(&quot;tab_approvals&quot;))</span>
+<span class="pc bpc" id="L86" title="6 of 12 branches missed.">            Tab(selected = state.tab == 1, onClick = { vm.selectTab(1) }, text = { Text(stringResource(R.string.tab_today)) }, modifier = Modifier.testTag(&quot;tab_today&quot;))</span>
+<span class="fc" id="L87">        }</span>
+<span class="pc bfc" id="L88" title="All 2 branches covered.">        if (state.tab == 0) Approvals(state, vm, onReject = { rejecting = it }) else Today(state.today, vm::refresh)</span>
+<span class="fc" id="L89">    }</span>
+
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">    rejecting?.let { item -&gt;</span>
+<span class="nc" id="L92">        var comment by remember { mutableStateOf(&quot;&quot;) }</span>
+<span class="nc" id="L93">        AlertDialog(</span>
+<span class="nc" id="L94">            onDismissRequest = { rejecting = null },</span>
+<span class="nc bnc" id="L95" title="All 8 branches missed.">            title = { Text(stringResource(R.string.reject_title, item.employeeName.substringBefore(' '))) },</span>
+<span class="nc" id="L96">            text = {</span>
+<span class="nc bnc" id="L97" title="All 6 branches missed.">                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L98">                    Text(stringResource(R.string.reject_body))</span>
+<span class="pc bnc" id="L99" title="All 8 branches missed.">                    OutlinedTextField(comment, { comment = it.take(200) }, label = { Text(stringResource(R.string.reason)) },</span>
+<span class="nc" id="L100">                        modifier = Modifier.fillMaxWidth().testTag(&quot;reject_comment&quot;))</span>
+<span class="nc" id="L101">                }</span>
+<span class="nc" id="L102">            },</span>
+<span class="nc" id="L103">            confirmButton = {</span>
+<span class="nc bnc" id="L104" title="All 10 branches missed.">                Button(onClick = { vm.decide(item, false, comment); rejecting = null }, enabled = comment.isNotBlank(),</span>
+<span class="pc bnc" id="L105" title="All 8 branches missed.">                    modifier = Modifier.testTag(&quot;reject_confirm&quot;)) { Text(stringResource(R.string.reject)) }</span>
+<span class="nc" id="L106">            },</span>
+<span class="pc bnc" id="L107" title="All 16 branches missed.">            dismissButton = { OutlinedButton(onClick = { rejecting = null }) { Text(stringResource(R.string.cancel)) } }</span>
+        )
+<span class="nc" id="L109">    }</span>
+
+<span class="pc bpc" id="L111" title="2 of 4 branches missed.">    state.receipt?.let { r -&gt;</span>
+<span class="nc" id="L112">        AlertDialog(</span>
+<span class="nc" id="L113">            onDismissRequest = vm::closeReceipt,</span>
+<span class="pc bnc" id="L114" title="All 16 branches missed.">            confirmButton = { TextButton(onClick = vm::closeReceipt) { Text(stringResource(R.string.ok)) } },</span>
+<span class="pc bnc" id="L115" title="All 8 branches missed.">            title = { Text(stringResource(R.string.receipt)) },</span>
+<span class="nc" id="L116">            text = {</span>
+<span class="nc bnc" id="L117" title="All 6 branches missed.">                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp).testTag(&quot;receipt_dialog&quot;), contentAlignment = Alignment.Center) {</span>
+<span class="nc" id="L118">                    when (r) {</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">                        Remote.Loading -&gt; CircularProgressIndicator()</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">                        is Remote.Error -&gt; Text(r.message)</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">                        is Remote.Ready -&gt; {</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                            val bmp = remember(r.value) { BitmapFactory.decodeByteArray(r.value, 0, r.value.size)?.asImageBitmap() }</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">                            if (bmp != null) Image(bmp, stringResource(R.string.receipt), Modifier.fillMaxWidth().heightIn(max = 420.dp), contentScale = ContentScale.Fit)</span>
+<span class="nc" id="L124">                            else Text(stringResource(R.string.no_receipt))</span>
+                        }
+<span class="nc" id="L126">                    }</span>
+<span class="nc" id="L127">                }</span>
+<span class="nc" id="L128">            }</span>
+        )
+<span class="nc" id="L130">    }</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">}</span>
+
+@Composable
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">private fun Approvals(state: TeamUiState, vm: TeamViewModel, onReject: (ApprovalItem) -&gt; Unit) {</span>
+<span class="pc bpc" id="L135" title="2 of 4 branches missed.">    LazyColumn(Modifier.fillMaxSize().testTag(&quot;approvals_list&quot;), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {</span>
+<span class="fc" id="L136">        item {</span>
+<span class="pc bpc" id="L137" title="10 of 16 branches missed.">            FilterChip(selected = state.showHistory, onClick = vm::toggleHistory, label = { Text(stringResource(R.string.include_decided)) },</span>
+<span class="pc" id="L138">                modifier = Modifier.testTag(&quot;history_toggle&quot;))</span>
+<span class="fc" id="L139">        }</span>
+<span class="fc" id="L140">        when (val r = state.items) {</span>
+<span class="pc bpc" id="L141" title="5 of 10 branches missed.">            Remote.Loading -&gt; item { LoadingBox() }</span>
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">            is Remote.Error -&gt; item {</span>
+<span class="nc bnc" id="L143" title="All 8 branches missed.">                if (r.offline) EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.offline_title), stringResource(R.string.approvals_need_connection))</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">                else ErrorBox(r.message, vm::refresh)</span>
+<span class="nc" id="L145">            }</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">            is Remote.Ready -&gt; {</span>
+<span class="pc bpc" id="L147" title="9 of 10 branches missed.">                if (r.value.isEmpty()) item { EmptyState(Icons.Outlined.CheckCircle, stringResource(R.string.all_caught_up), stringResource(R.string.no_requests_waiting)) }</span>
+<span class="fc" id="L148">                items(r.value, key = { it.id }) { item -&gt;</span>
+<span class="nc" id="L149">                    ApprovalCard(item, deciding = item.id in state.deciding, onApprove = { vm.decide(item, true, &quot;&quot;) }, onReject = { onReject(item) },</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">                        onReceipt = { if (item is ApprovalItem.Expense) vm.showReceipt(item) })</span>
+                }
+            }
+        }
+<span class="fc" id="L154">    }</span>
+<span class="fc" id="L155">}</span>
+
+@Composable
+<span class="pc bpc" id="L158" title="14 of 26 branches missed.">private fun ApprovalCard(item: ApprovalItem, deciding: Boolean, onApprove: () -&gt; Unit, onReject: () -&gt; Unit, onReceipt: () -&gt; Unit) {</span>
+<span class="fc" id="L159">    val s = LocalStatusColors.current</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">    SectionCard(null, modifier = Modifier.testTag(&quot;approval_${item.id}&quot;)) {</span>
+<span class="pc bpc" id="L161" title="4 of 6 branches missed.">        Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L162">            Column(Modifier.weight(1f)) {</span>
+<span class="fc" id="L163">                Text(item.employeeName, style = MaterialTheme.typography.titleMedium)</span>
+<span class="fc" id="L164">                val kind = when (item) {</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">                    is ApprovalItem.Leave -&gt; R.string.kind_leave</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">                    is ApprovalItem.Correction -&gt; R.string.kind_correction</span>
+<span class="fc" id="L167">                    is ApprovalItem.Expense -&gt; R.string.kind_expense</span>
+                }
+<span class="fc" id="L169">                Pill(stringResource(kind), s.neutral, s.onNeutral)</span>
+<span class="fc" id="L170">            }</span>
+<span class="fc" id="L171">            LeaveStatusPill(item.status)</span>
+<span class="fc" id="L172">        }</span>
+<span class="fc" id="L173">        when (item) {</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">            is ApprovalItem.Leave -&gt; {</span>
+<span class="fc" id="L175">                val r = item.r</span>
+<span class="fc" id="L176">                Text(&quot;${label(r.type)} · ${Format.range(r.from, r.to)} · ${daysText(r.days)}&quot;, style = MaterialTheme.typography.bodyMedium)</span>
+<span class="fc" id="L177">                Text(&quot;“${r.reason}”&quot;, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+            }
+<span class="fc bfc" id="L179" title="All 2 branches covered.">            is ApprovalItem.Correction -&gt; {</span>
+<span class="fc" id="L180">                val r = item.r</span>
+<span class="fc" id="L181">                Text(&quot;${Format.day(r.date)} · ${&quot;%02d:%02d&quot;.format(r.checkIn.hour, r.checkIn.minute)}–${&quot;%02d:%02d&quot;.format(r.checkOut.hour, r.checkOut.minute)}&quot;,</span>
+<span class="fc" id="L182">                    style = MaterialTheme.typography.bodyMedium)</span>
+<span class="fc" id="L183">                Text(&quot;“${r.reason}”&quot;, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+            }
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">            is ApprovalItem.Expense -&gt; {</span>
+<span class="fc" id="L186">                val r = item.r</span>
+<span class="fc" id="L187">                Text(&quot;${stringResource(r.category.res())} · ${Money.format(r.amountPaise)} · ${Format.day(r.date)}&quot;, style = MaterialTheme.typography.bodyMedium)</span>
+<span class="fc" id="L188">                Text(&quot;“${r.description}”&quot;, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="pc bpc" id="L189" title="6 of 10 branches missed.">                if (r.hasReceipt) TextButton(onClick = onReceipt, modifier = Modifier.testTag(&quot;receipt_${r.id}&quot;)) { Text(stringResource(R.string.view_receipt)) }</span>
+            }
+<span class="nc" id="L191">        }</span>
+<span class="fc" id="L192">        Text(stringResource(R.string.applied_ago, relativeTime(item.appliedAt)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">        item.managerComment?.let { Text(stringResource(R.string.your_comment, it), style = MaterialTheme.typography.bodySmall) }</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">        if (item.status == LeaveStatus.PENDING) {</span>
+<span class="fc" id="L195">            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {</span>
+<span class="pc bpc" id="L196" title="6 of 10 branches missed.">                OutlinedButton(onClick = onReject, enabled = !deciding, modifier = Modifier.weight(1f).testTag(&quot;reject_${item.id}&quot;)) { Text(stringResource(R.string.reject)) }</span>
+<span class="pc bpc" id="L197" title="6 of 10 branches missed.">                Button(onClick = onApprove, enabled = !deciding, modifier = Modifier.weight(1f).testTag(&quot;approve_${item.id}&quot;)) { Text(stringResource(R.string.approve)) }</span>
+<span class="fc" id="L198">            }</span>
+<span class="nc" id="L199">        }</span>
+<span class="fc" id="L200">    }</span>
+<span class="pc bpc" id="L201" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L204" title="8 of 14 branches missed.">private fun Today(today: Remote&lt;List&lt;TeamMemberToday&gt;&gt;, onRetry: () -&gt; Unit) {</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">    LazyColumn(Modifier.fillMaxSize().testTag(&quot;team_today&quot;), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {</span>
+<span class="fc" id="L206">        when (today) {</span>
+<span class="pc bpc" id="L207" title="9 of 10 branches missed.">            Remote.Loading -&gt; item { LoadingBox() }</span>
+<span class="pc bpc" id="L208" title="1 of 2 branches missed.">            is Remote.Error -&gt; item {</span>
+<span class="nc bnc" id="L209" title="All 8 branches missed.">                if (today.offline) EmptyState(Icons.Outlined.CloudOff, stringResource(R.string.offline_title), stringResource(R.string.team_today_offline))</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">                else ErrorBox(today.message, onRetry)</span>
+<span class="nc" id="L211">            }</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">            is Remote.Ready -&gt; {</span>
+<span class="fc" id="L213">                item {</span>
+<span class="pc bpc" id="L214" title="5 of 8 branches missed.">                    SectionCard(stringResource(R.string.at_a_glance)) {</span>
+<span class="pc bpc" id="L215" title="4 of 6 branches missed.">                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="fc" id="L216">                            PresenceStatus.entries.forEach { p -&gt;</span>
+<span class="fc" id="L217">                                Column(Modifier.weight(1f).testTag(&quot;count_${p.name}&quot;).semantics(mergeDescendants = true) {}) {</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">                                    Text(&quot;${today.value.count { it.status == p }}&quot;, style = MaterialTheme.typography.titleLarge)</span>
+<span class="fc" id="L219">                                    Text(stringResource(p.res()), style = MaterialTheme.typography.bodySmall)</span>
+<span class="fc" id="L220">                                }</span>
+<span class="fc" id="L221">                            }</span>
+<span class="pc" id="L222">                        }</span>
+<span class="pc" id="L223">                    }</span>
+<span class="fc" id="L224">                }</span>
+<span class="pc bpc" id="L225" title="9 of 10 branches missed.">                if (today.value.isEmpty()) item { EmptyState(Icons.Outlined.Groups, stringResource(R.string.no_team), stringResource(R.string.no_team_body)) }</span>
+<span class="fc" id="L226">                items(today.value, key = { it.id }) { m -&gt; MemberRow(m) }</span>
+            }
+        }
+<span class="fc" id="L229">    }</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">private fun MemberRow(m: TeamMemberToday) {</span>
+<span class="fc" id="L234">    val s = LocalStatusColors.current</span>
+<span class="pc bpc" id="L235" title="3 of 5 branches missed.">    val (bg, fg) = when (m.status) {</span>
+<span class="fc" id="L236">        PresenceStatus.IN_OFFICE -&gt; s.success to s.onSuccess</span>
+<span class="nc" id="L237">        PresenceStatus.REMOTE -&gt; MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer</span>
+<span class="nc" id="L238">        PresenceStatus.ON_LEAVE -&gt; MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer</span>
+<span class="pc" id="L239">        PresenceStatus.NOT_CHECKED_IN -&gt; s.neutral to s.onNeutral</span>
+    }
+<span class="pc bpc" id="L241" title="2 of 4 branches missed.">    SectionCard(null, modifier = Modifier.testTag(&quot;member_${m.id}&quot;)) {</span>
+<span class="pc bpc" id="L242" title="4 of 6 branches missed.">        Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L243">            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp)) {</span>
+<span class="pc bpc" id="L244" title="4 of 6 branches missed.">                Box(contentAlignment = Alignment.Center) {</span>
+<span class="fc" id="L245">                    Text(m.name.split(' ').mapNotNull { it.firstOrNull() }.take(2).joinToString(&quot;&quot;), color = MaterialTheme.colorScheme.onPrimary,</span>
+<span class="fc" id="L246">                        style = MaterialTheme.typography.titleSmall)</span>
+<span class="pc" id="L247">                }</span>
+<span class="fc" id="L248">            }</span>
+<span class="fc" id="L249">            Spacer(Modifier.width(12.dp))</span>
+<span class="fc" id="L250">            Column(Modifier.weight(1f)) {</span>
+<span class="fc" id="L251">                Text(m.name, style = MaterialTheme.typography.titleMedium)</span>
+<span class="fc bfc" id="L252" title="All 4 branches covered.">                Text(m.designation + (m.checkIn?.let { stringResource(R.string.in_at_short, Format.time(it)) } ?: &quot;&quot;), style = MaterialTheme.typography.bodySmall)</span>
+<span class="fc" id="L253">            }</span>
+<span class="fc" id="L254">            Pill(stringResource(m.status.res()), bg, fg)</span>
+<span class="pc" id="L255">        }</span>
+<span class="fc" id="L256">    }</span>
+<span class="fc" id="L257">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

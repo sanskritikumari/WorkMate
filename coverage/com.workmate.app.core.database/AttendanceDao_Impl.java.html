@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttendanceDao_Impl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.database</a> &gt; <span class="el_source">AttendanceDao_Impl.java</span></div><h1>AttendanceDao_Impl.java</h1><pre class="source lang-java linenums">package com.workmate.app.core.database;
+
+import android.database.Cursor;
+import android.os.CancellationSignal;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.room.CoroutinesRoom;
+import androidx.room.EntityDeletionOrUpdateAdapter;
+import androidx.room.EntityInsertionAdapter;
+import androidx.room.EntityUpsertionAdapter;
+import androidx.room.RoomDatabase;
+import androidx.room.RoomDatabaseKt;
+import androidx.room.RoomSQLiteQuery;
+import androidx.room.SharedSQLiteStatement;
+import androidx.room.util.CursorUtil;
+import androidx.room.util.DBUtil;
+import androidx.sqlite.db.SupportSQLiteStatement;
+import java.lang.Class;
+import java.lang.Exception;
+import java.lang.Integer;
+import java.lang.Long;
+import java.lang.Object;
+import java.lang.Override;
+import java.lang.String;
+import java.lang.SuppressWarnings;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import javax.annotation.processing.Generated;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlinx.coroutines.flow.Flow;
+
+@Generated(&quot;androidx.room.RoomProcessor&quot;)
+@SuppressWarnings({&quot;unchecked&quot;, &quot;deprecation&quot;})
+public final class AttendanceDao_Impl implements AttendanceDao {
+  private final RoomDatabase __db;
+
+  private final SharedSQLiteStatement __preparedStmtOfSetSyncState;
+
+  private final EntityUpsertionAdapter&lt;AttendanceEntity&gt; __upsertionAdapterOfAttendanceEntity;
+
+<span class="fc" id="L44">  public AttendanceDao_Impl(@NonNull final RoomDatabase __db) {</span>
+<span class="fc" id="L45">    this.__db = __db;</span>
+<span class="fc" id="L46">    this.__preparedStmtOfSetSyncState = new SharedSQLiteStatement(__db) {</span>
+      @Override
+      @NonNull
+      public String createQuery() {
+<span class="fc" id="L50">        final String _query = &quot;UPDATE attendance SET syncState = ? WHERE userId = ? AND date = ?&quot;;</span>
+<span class="fc" id="L51">        return _query;</span>
+      }
+    };
+<span class="fc" id="L54">    this.__upsertionAdapterOfAttendanceEntity = new EntityUpsertionAdapter&lt;AttendanceEntity&gt;(new EntityInsertionAdapter&lt;AttendanceEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L58">        return &quot;INSERT INTO `attendance` (`userId`,`date`,`checkIn`,`checkOut`,`mode`,`distanceMeters`,`note`,`syncState`) VALUES (?,?,?,?,?,?,?,?)&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final AttendanceEntity entity) {
+<span class="fc" id="L64">        statement.bindString(1, entity.getUserId());</span>
+<span class="fc" id="L65">        statement.bindString(2, entity.getDate());</span>
+<span class="fc" id="L66">        statement.bindLong(3, entity.getCheckIn());</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (entity.getCheckOut() == null) {</span>
+<span class="fc" id="L68">          statement.bindNull(4);</span>
+        } else {
+<span class="fc" id="L70">          statement.bindLong(4, entity.getCheckOut());</span>
+        }
+<span class="fc" id="L72">        statement.bindString(5, entity.getMode());</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (entity.getDistanceMeters() == null) {</span>
+<span class="fc" id="L74">          statement.bindNull(6);</span>
+        } else {
+<span class="fc" id="L76">          statement.bindLong(6, entity.getDistanceMeters());</span>
+        }
+<span class="fc" id="L78">        statement.bindString(7, entity.getNote());</span>
+<span class="fc" id="L79">        statement.bindString(8, entity.getSyncState());</span>
+<span class="fc" id="L80">      }</span>
+<span class="fc" id="L81">    }, new EntityDeletionOrUpdateAdapter&lt;AttendanceEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L85">        return &quot;UPDATE `attendance` SET `userId` = ?,`date` = ?,`checkIn` = ?,`checkOut` = ?,`mode` = ?,`distanceMeters` = ?,`note` = ?,`syncState` = ? WHERE `userId` = ? AND `date` = ?&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final AttendanceEntity entity) {
+<span class="fc" id="L91">        statement.bindString(1, entity.getUserId());</span>
+<span class="fc" id="L92">        statement.bindString(2, entity.getDate());</span>
+<span class="fc" id="L93">        statement.bindLong(3, entity.getCheckIn());</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (entity.getCheckOut() == null) {</span>
+<span class="fc" id="L95">          statement.bindNull(4);</span>
+        } else {
+<span class="fc" id="L97">          statement.bindLong(4, entity.getCheckOut());</span>
+        }
+<span class="fc" id="L99">        statement.bindString(5, entity.getMode());</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (entity.getDistanceMeters() == null) {</span>
+<span class="nc" id="L101">          statement.bindNull(6);</span>
+        } else {
+<span class="fc" id="L103">          statement.bindLong(6, entity.getDistanceMeters());</span>
+        }
+<span class="fc" id="L105">        statement.bindString(7, entity.getNote());</span>
+<span class="fc" id="L106">        statement.bindString(8, entity.getSyncState());</span>
+<span class="fc" id="L107">        statement.bindString(9, entity.getUserId());</span>
+<span class="fc" id="L108">        statement.bindString(10, entity.getDate());</span>
+<span class="fc" id="L109">      }</span>
+    });
+<span class="fc" id="L111">  }</span>
+
+  @Override
+  public Object mergeFromServer(final String userId, final List&lt;AttendanceEntity&gt; server,
+      final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L116">    return RoomDatabaseKt.withTransaction(__db, (__cont) -&gt; AttendanceDao.DefaultImpls.mergeFromServer(AttendanceDao_Impl.this, userId, server, __cont), $completion);</span>
+  }
+
+  @Override
+  public Object setSyncState(final String userId, final String date, final String state,
+      final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L122">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L126">        final SupportSQLiteStatement _stmt = __preparedStmtOfSetSyncState.acquire();</span>
+<span class="fc" id="L127">        int _argIndex = 1;</span>
+<span class="fc" id="L128">        _stmt.bindString(_argIndex, state);</span>
+<span class="fc" id="L129">        _argIndex = 2;</span>
+<span class="fc" id="L130">        _stmt.bindString(_argIndex, userId);</span>
+<span class="fc" id="L131">        _argIndex = 3;</span>
+<span class="fc" id="L132">        _stmt.bindString(_argIndex, date);</span>
+        try {
+<span class="fc" id="L134">          __db.beginTransaction();</span>
+          try {
+<span class="fc" id="L136">            _stmt.executeUpdateDelete();</span>
+<span class="fc" id="L137">            __db.setTransactionSuccessful();</span>
+<span class="fc" id="L138">            return Unit.INSTANCE;</span>
+          } finally {
+<span class="fc" id="L140">            __db.endTransaction();</span>
+          }
+        } finally {
+<span class="fc" id="L143">          __preparedStmtOfSetSyncState.release(_stmt);</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object upsert(final AttendanceEntity entity,
+      final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L152">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L156">        __db.beginTransaction();</span>
+        try {
+<span class="fc" id="L158">          __upsertionAdapterOfAttendanceEntity.upsert(entity);</span>
+<span class="fc" id="L159">          __db.setTransactionSuccessful();</span>
+<span class="fc" id="L160">          return Unit.INSTANCE;</span>
+        } finally {
+<span class="fc" id="L162">          __db.endTransaction();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object upsertAll(final List&lt;AttendanceEntity&gt; entities,
+      final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L171">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L175">        __db.beginTransaction();</span>
+        try {
+<span class="fc" id="L177">          __upsertionAdapterOfAttendanceEntity.upsert(entities);</span>
+<span class="fc" id="L178">          __db.setTransactionSuccessful();</span>
+<span class="fc" id="L179">          return Unit.INSTANCE;</span>
+        } finally {
+<span class="fc" id="L181">          __db.endTransaction();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;AttendanceEntity&gt; observeDay(final String userId, final String date) {
+<span class="fc" id="L189">    final String _sql = &quot;SELECT * FROM attendance WHERE userId = ? AND date = ?&quot;;</span>
+<span class="fc" id="L190">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 2);</span>
+<span class="fc" id="L191">    int _argIndex = 1;</span>
+<span class="fc" id="L192">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L193">    _argIndex = 2;</span>
+<span class="fc" id="L194">    _statement.bindString(_argIndex, date);</span>
+<span class="fc" id="L195">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;attendance&quot;}, new Callable&lt;AttendanceEntity&gt;() {</span>
+      @Override
+      @Nullable
+      public AttendanceEntity call() throws Exception {
+<span class="fc" id="L199">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L201">          final int _cursorIndexOfUserId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;userId&quot;);</span>
+<span class="fc" id="L202">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L203">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L204">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L205">          final int _cursorIndexOfMode = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;mode&quot;);</span>
+<span class="fc" id="L206">          final int _cursorIndexOfDistanceMeters = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;distanceMeters&quot;);</span>
+<span class="fc" id="L207">          final int _cursorIndexOfNote = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;note&quot;);</span>
+<span class="fc" id="L208">          final int _cursorIndexOfSyncState = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncState&quot;);</span>
+          final AttendanceEntity _result;
+<span class="fc bfc" id="L210" title="All 2 branches covered.">          if (_cursor.moveToFirst()) {</span>
+            final String _tmpUserId;
+<span class="fc" id="L212">            _tmpUserId = _cursor.getString(_cursorIndexOfUserId);</span>
+            final String _tmpDate;
+<span class="fc" id="L214">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final long _tmpCheckIn;
+<span class="fc" id="L216">            _tmpCheckIn = _cursor.getLong(_cursorIndexOfCheckIn);</span>
+            final Long _tmpCheckOut;
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            if (_cursor.isNull(_cursorIndexOfCheckOut)) {</span>
+<span class="fc" id="L219">              _tmpCheckOut = null;</span>
+            } else {
+<span class="fc" id="L221">              _tmpCheckOut = _cursor.getLong(_cursorIndexOfCheckOut);</span>
+            }
+            final String _tmpMode;
+<span class="fc" id="L224">            _tmpMode = _cursor.getString(_cursorIndexOfMode);</span>
+            final Integer _tmpDistanceMeters;
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfDistanceMeters)) {</span>
+<span class="nc" id="L227">              _tmpDistanceMeters = null;</span>
+            } else {
+<span class="fc" id="L229">              _tmpDistanceMeters = _cursor.getInt(_cursorIndexOfDistanceMeters);</span>
+            }
+            final String _tmpNote;
+<span class="fc" id="L232">            _tmpNote = _cursor.getString(_cursorIndexOfNote);</span>
+            final String _tmpSyncState;
+<span class="fc" id="L234">            _tmpSyncState = _cursor.getString(_cursorIndexOfSyncState);</span>
+<span class="fc" id="L235">            _result = new AttendanceEntity(_tmpUserId,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpMode,_tmpDistanceMeters,_tmpNote,_tmpSyncState);</span>
+<span class="fc" id="L236">          } else {</span>
+<span class="fc" id="L237">            _result = null;</span>
+          }
+<span class="fc" id="L239">          return _result;</span>
+        } finally {
+<span class="fc" id="L241">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L247">        _statement.release();</span>
+<span class="fc" id="L248">      }</span>
+    });
+  }
+
+  @Override
+  public Object day(final String userId, final String date,
+      final Continuation&lt;? super AttendanceEntity&gt; $completion) {
+<span class="fc" id="L255">    final String _sql = &quot;SELECT * FROM attendance WHERE userId = ? AND date = ?&quot;;</span>
+<span class="fc" id="L256">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 2);</span>
+<span class="fc" id="L257">    int _argIndex = 1;</span>
+<span class="fc" id="L258">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L259">    _argIndex = 2;</span>
+<span class="fc" id="L260">    _statement.bindString(_argIndex, date);</span>
+<span class="fc" id="L261">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L262">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;AttendanceEntity&gt;() {</span>
+      @Override
+      @Nullable
+      public AttendanceEntity call() throws Exception {
+<span class="fc" id="L266">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L268">          final int _cursorIndexOfUserId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;userId&quot;);</span>
+<span class="fc" id="L269">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L270">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L271">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L272">          final int _cursorIndexOfMode = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;mode&quot;);</span>
+<span class="fc" id="L273">          final int _cursorIndexOfDistanceMeters = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;distanceMeters&quot;);</span>
+<span class="fc" id="L274">          final int _cursorIndexOfNote = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;note&quot;);</span>
+<span class="fc" id="L275">          final int _cursorIndexOfSyncState = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncState&quot;);</span>
+          final AttendanceEntity _result;
+<span class="fc bfc" id="L277" title="All 2 branches covered.">          if (_cursor.moveToFirst()) {</span>
+            final String _tmpUserId;
+<span class="fc" id="L279">            _tmpUserId = _cursor.getString(_cursorIndexOfUserId);</span>
+            final String _tmpDate;
+<span class="fc" id="L281">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final long _tmpCheckIn;
+<span class="fc" id="L283">            _tmpCheckIn = _cursor.getLong(_cursorIndexOfCheckIn);</span>
+            final Long _tmpCheckOut;
+<span class="fc bfc" id="L285" title="All 2 branches covered.">            if (_cursor.isNull(_cursorIndexOfCheckOut)) {</span>
+<span class="fc" id="L286">              _tmpCheckOut = null;</span>
+            } else {
+<span class="fc" id="L288">              _tmpCheckOut = _cursor.getLong(_cursorIndexOfCheckOut);</span>
+            }
+            final String _tmpMode;
+<span class="fc" id="L291">            _tmpMode = _cursor.getString(_cursorIndexOfMode);</span>
+            final Integer _tmpDistanceMeters;
+<span class="pc bpc" id="L293" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfDistanceMeters)) {</span>
+<span class="nc" id="L294">              _tmpDistanceMeters = null;</span>
+            } else {
+<span class="fc" id="L296">              _tmpDistanceMeters = _cursor.getInt(_cursorIndexOfDistanceMeters);</span>
+            }
+            final String _tmpNote;
+<span class="fc" id="L299">            _tmpNote = _cursor.getString(_cursorIndexOfNote);</span>
+            final String _tmpSyncState;
+<span class="fc" id="L301">            _tmpSyncState = _cursor.getString(_cursorIndexOfSyncState);</span>
+<span class="fc" id="L302">            _result = new AttendanceEntity(_tmpUserId,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpMode,_tmpDistanceMeters,_tmpNote,_tmpSyncState);</span>
+<span class="fc" id="L303">          } else {</span>
+<span class="fc" id="L304">            _result = null;</span>
+          }
+<span class="fc" id="L306">          return _result;</span>
+        } finally {
+<span class="fc" id="L308">          _cursor.close();</span>
+<span class="fc" id="L309">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;List&lt;AttendanceEntity&gt;&gt; observeRange(final String userId, final String from,
+      final String to) {
+<span class="fc" id="L318">    final String _sql = &quot;SELECT * FROM attendance WHERE userId = ? AND date BETWEEN ? AND ? ORDER BY date DESC&quot;;</span>
+<span class="fc" id="L319">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 3);</span>
+<span class="fc" id="L320">    int _argIndex = 1;</span>
+<span class="fc" id="L321">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L322">    _argIndex = 2;</span>
+<span class="fc" id="L323">    _statement.bindString(_argIndex, from);</span>
+<span class="fc" id="L324">    _argIndex = 3;</span>
+<span class="fc" id="L325">    _statement.bindString(_argIndex, to);</span>
+<span class="fc" id="L326">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;attendance&quot;}, new Callable&lt;List&lt;AttendanceEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;AttendanceEntity&gt; call() throws Exception {
+<span class="fc" id="L330">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L332">          final int _cursorIndexOfUserId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;userId&quot;);</span>
+<span class="fc" id="L333">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L334">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L335">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L336">          final int _cursorIndexOfMode = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;mode&quot;);</span>
+<span class="fc" id="L337">          final int _cursorIndexOfDistanceMeters = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;distanceMeters&quot;);</span>
+<span class="fc" id="L338">          final int _cursorIndexOfNote = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;note&quot;);</span>
+<span class="fc" id="L339">          final int _cursorIndexOfSyncState = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncState&quot;);</span>
+<span class="fc" id="L340">          final List&lt;AttendanceEntity&gt; _result = new ArrayList&lt;AttendanceEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final AttendanceEntity _item;
+            final String _tmpUserId;
+<span class="fc" id="L344">            _tmpUserId = _cursor.getString(_cursorIndexOfUserId);</span>
+            final String _tmpDate;
+<span class="fc" id="L346">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final long _tmpCheckIn;
+<span class="fc" id="L348">            _tmpCheckIn = _cursor.getLong(_cursorIndexOfCheckIn);</span>
+            final Long _tmpCheckOut;
+<span class="pc bpc" id="L350" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfCheckOut)) {</span>
+<span class="nc" id="L351">              _tmpCheckOut = null;</span>
+            } else {
+<span class="fc" id="L353">              _tmpCheckOut = _cursor.getLong(_cursorIndexOfCheckOut);</span>
+            }
+            final String _tmpMode;
+<span class="fc" id="L356">            _tmpMode = _cursor.getString(_cursorIndexOfMode);</span>
+            final Integer _tmpDistanceMeters;
+<span class="fc bfc" id="L358" title="All 2 branches covered.">            if (_cursor.isNull(_cursorIndexOfDistanceMeters)) {</span>
+<span class="fc" id="L359">              _tmpDistanceMeters = null;</span>
+            } else {
+<span class="fc" id="L361">              _tmpDistanceMeters = _cursor.getInt(_cursorIndexOfDistanceMeters);</span>
+            }
+            final String _tmpNote;
+<span class="fc" id="L364">            _tmpNote = _cursor.getString(_cursorIndexOfNote);</span>
+            final String _tmpSyncState;
+<span class="fc" id="L366">            _tmpSyncState = _cursor.getString(_cursorIndexOfSyncState);</span>
+<span class="fc" id="L367">            _item = new AttendanceEntity(_tmpUserId,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpMode,_tmpDistanceMeters,_tmpNote,_tmpSyncState);</span>
+<span class="fc" id="L368">            _result.add(_item);</span>
+<span class="fc" id="L369">          }</span>
+<span class="fc" id="L370">          return _result;</span>
+        } finally {
+<span class="fc" id="L372">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L378">        _statement.release();</span>
+<span class="fc" id="L379">      }</span>
+    });
+  }
+
+  @Override
+  public Object unsynced(final String userId,
+      final Continuation&lt;? super List&lt;AttendanceEntity&gt;&gt; $completion) {
+<span class="fc" id="L386">    final String _sql = &quot;SELECT * FROM attendance WHERE userId = ? AND syncState != 'SYNCED'&quot;;</span>
+<span class="fc" id="L387">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L388">    int _argIndex = 1;</span>
+<span class="fc" id="L389">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L390">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L391">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;List&lt;AttendanceEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;AttendanceEntity&gt; call() throws Exception {
+<span class="fc" id="L395">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L397">          final int _cursorIndexOfUserId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;userId&quot;);</span>
+<span class="fc" id="L398">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L399">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L400">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L401">          final int _cursorIndexOfMode = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;mode&quot;);</span>
+<span class="fc" id="L402">          final int _cursorIndexOfDistanceMeters = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;distanceMeters&quot;);</span>
+<span class="fc" id="L403">          final int _cursorIndexOfNote = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;note&quot;);</span>
+<span class="fc" id="L404">          final int _cursorIndexOfSyncState = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncState&quot;);</span>
+<span class="fc" id="L405">          final List&lt;AttendanceEntity&gt; _result = new ArrayList&lt;AttendanceEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L406" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final AttendanceEntity _item;
+            final String _tmpUserId;
+<span class="fc" id="L409">            _tmpUserId = _cursor.getString(_cursorIndexOfUserId);</span>
+            final String _tmpDate;
+<span class="fc" id="L411">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final long _tmpCheckIn;
+<span class="fc" id="L413">            _tmpCheckIn = _cursor.getLong(_cursorIndexOfCheckIn);</span>
+            final Long _tmpCheckOut;
+<span class="fc bfc" id="L415" title="All 2 branches covered.">            if (_cursor.isNull(_cursorIndexOfCheckOut)) {</span>
+<span class="fc" id="L416">              _tmpCheckOut = null;</span>
+            } else {
+<span class="fc" id="L418">              _tmpCheckOut = _cursor.getLong(_cursorIndexOfCheckOut);</span>
+            }
+            final String _tmpMode;
+<span class="fc" id="L421">            _tmpMode = _cursor.getString(_cursorIndexOfMode);</span>
+            final Integer _tmpDistanceMeters;
+<span class="pc bpc" id="L423" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfDistanceMeters)) {</span>
+<span class="nc" id="L424">              _tmpDistanceMeters = null;</span>
+            } else {
+<span class="fc" id="L426">              _tmpDistanceMeters = _cursor.getInt(_cursorIndexOfDistanceMeters);</span>
+            }
+            final String _tmpNote;
+<span class="fc" id="L429">            _tmpNote = _cursor.getString(_cursorIndexOfNote);</span>
+            final String _tmpSyncState;
+<span class="fc" id="L431">            _tmpSyncState = _cursor.getString(_cursorIndexOfSyncState);</span>
+<span class="fc" id="L432">            _item = new AttendanceEntity(_tmpUserId,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpMode,_tmpDistanceMeters,_tmpNote,_tmpSyncState);</span>
+<span class="fc" id="L433">            _result.add(_item);</span>
+<span class="fc" id="L434">          }</span>
+<span class="fc" id="L435">          return _result;</span>
+        } finally {
+<span class="fc" id="L437">          _cursor.close();</span>
+<span class="fc" id="L438">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;Integer&gt; observeUnsyncedCount(final String userId) {
+<span class="fc" id="L446">    final String _sql = &quot;SELECT COUNT(*) FROM attendance WHERE userId = ? AND syncState != 'SYNCED'&quot;;</span>
+<span class="fc" id="L447">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L448">    int _argIndex = 1;</span>
+<span class="fc" id="L449">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L450">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;attendance&quot;}, new Callable&lt;Integer&gt;() {</span>
+      @Override
+      @NonNull
+      public Integer call() throws Exception {
+<span class="fc" id="L454">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+          final Integer _result;
+<span class="pc bpc" id="L457" title="1 of 2 branches missed.">          if (_cursor.moveToFirst()) {</span>
+            final int _tmp;
+<span class="fc" id="L459">            _tmp = _cursor.getInt(0);</span>
+<span class="fc" id="L460">            _result = _tmp;</span>
+<span class="fc" id="L461">          } else {</span>
+<span class="nc" id="L462">            _result = 0;</span>
+          }
+<span class="fc" id="L464">          return _result;</span>
+        } finally {
+<span class="fc" id="L466">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L472">        _statement.release();</span>
+<span class="fc" id="L473">      }</span>
+    });
+  }
+
+  @NonNull
+  public static List&lt;Class&lt;?&gt;&gt; getRequiredConverters() {
+<span class="fc" id="L479">    return Collections.emptyList();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

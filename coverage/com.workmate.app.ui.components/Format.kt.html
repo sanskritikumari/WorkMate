@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Format.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.components</a> &gt; <span class="el_source">Format.kt</span></div><h1>Format.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.components
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * Display formatting in one place (current app language, device time zone). Formatters are made per
+ * call so that switching the app language takes effect immediately.
+ */
+object Format {
+<span class="fc" id="L15">    private val day get() = DateTimeFormatter.ofPattern(&quot;EEE, d MMM&quot;, Locale.getDefault())</span>
+<span class="nc" id="L16">    private val dayYear get() = DateTimeFormatter.ofPattern(&quot;d MMM yyyy&quot;, Locale.getDefault())</span>
+<span class="fc" id="L17">    private val shortDay get() = DateTimeFormatter.ofPattern(&quot;d MMM&quot;, Locale.getDefault())</span>
+<span class="fc" id="L18">    private val time get() = DateTimeFormatter.ofPattern(&quot;h:mm a&quot;, Locale.getDefault())</span>
+<span class="fc" id="L19">    private val month get() = DateTimeFormatter.ofPattern(&quot;MMMM yyyy&quot;, Locale.getDefault())</span>
+
+<span class="fc" id="L21">    fun day(d: LocalDate): String = day.format(d)</span>
+<span class="nc" id="L22">    fun dayYear(d: LocalDate): String = dayYear.format(d)</span>
+<span class="fc" id="L23">    fun time(i: Instant, zone: ZoneId = ZoneId.systemDefault()): String = time.format(i.atZone(zone))</span>
+<span class="fc" id="L24">    fun month(m: YearMonth): String = month.format(m)</span>
+
+<span class="fc" id="L26">    fun range(from: LocalDate, to: LocalDate): String = when {</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        from == to -&gt; day(from)</span>
+<span class="pc bpc" id="L28" title="2 of 4 branches missed.">        from.year == to.year &amp;&amp; from.month == to.month -&gt; &quot;${from.dayOfMonth}–${shortDay.format(to)}&quot;</span>
+<span class="nc" id="L29">        else -&gt; &quot;${shortDay.format(from)} – ${shortDay.format(to)}&quot;</span>
+<span class="fc" id="L30">    }</span>
+
+    fun days(d: Double): String {
+<span class="fc bfc" id="L33" title="All 4 branches covered.">        val n = if (d % 1.0 == 0.0) d.toInt().toString() else String.format(Locale.US, &quot;%.1f&quot;, d)</span>
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        return if (d == 1.0) &quot;$n day&quot; else &quot;$n days&quot;</span>
+    }
+
+<span class="pc bpc" id="L37" title="2 of 4 branches missed.">    fun number(d: Double): String = if (d % 1.0 == 0.0) d.toInt().toString() else String.format(Locale.US, &quot;%.1f&quot;, d)</span>
+
+    fun hours(h: Double): String {
+<span class="fc" id="L40">        val totalMin = kotlin.math.round(h * 60).toInt()</span>
+<span class="fc" id="L41">        return &quot;${totalMin / 60}h ${&quot;%02d&quot;.format(totalMin % 60)}m&quot;</span>
+    }
+
+<span class="nc" id="L44">    fun relative(i: Instant, now: Instant = Instant.now()): String {</span>
+<span class="nc" id="L45">        val minutes = java.time.Duration.between(i, now).toMinutes()</span>
+<span class="nc" id="L46">        return when {</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">            minutes &lt; 1 -&gt; &quot;just now&quot;</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">            minutes &lt; 60 -&gt; &quot;$minutes min ago&quot;</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">            minutes &lt; 60 * 24 -&gt; &quot;${minutes / 60} h ago&quot;</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">            minutes &lt; 60 * 24 * 7 -&gt; &quot;${minutes / (60 * 24)} d ago&quot;</span>
+<span class="nc" id="L51">            else -&gt; dayYear(i.atZone(ZoneId.systemDefault()).toLocalDate())</span>
+        }
+    }
+
+<span class="fc" id="L55">    fun greeting(hour: Int) = when (hour) {</span>
+<span class="pc bpc" id="L56" title="1 of 6 branches missed.">        in 5..11 -&gt; &quot;Good morning&quot;</span>
+<span class="pc bpc" id="L57" title="1 of 6 branches missed.">        in 12..16 -&gt; &quot;Good afternoon&quot;</span>
+<span class="fc" id="L58">        else -&gt; &quot;Good evening&quot;</span>
+<span class="fc" id="L59">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WorkMateNav.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.navigation</a> &gt; <span class="el_source">WorkMateNav.kt</span></div><h1>WorkMateNav.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.BeachAccess
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.workmate.app.R
+import com.workmate.app.core.model.User
+import com.workmate.app.data.TeamRepository
+import com.workmate.app.ui.attendance.AttendanceScreen
+import com.workmate.app.ui.attendance.RegularizeScreen
+import com.workmate.app.ui.calendar.CalendarScreen
+import com.workmate.app.ui.components.LocalSnackbar
+import com.workmate.app.ui.directory.DirectoryScreen
+import com.workmate.app.ui.expenses.ExpensesScreen
+import com.workmate.app.ui.expenses.NewExpenseScreen
+import com.workmate.app.ui.home.HomeNavigation
+import com.workmate.app.ui.home.HomeScreen
+import com.workmate.app.ui.leave.ApplyLeaveScreen
+import com.workmate.app.ui.leave.LeaveScreen
+import com.workmate.app.ui.manager.TeamScreen
+import com.workmate.app.ui.news.NewsDetailScreen
+import com.workmate.app.ui.news.NewsListScreen
+import com.workmate.app.ui.profile.ProfileScreen
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
+object Routes {
+    const val HOME = &quot;home&quot;
+    const val ATTENDANCE = &quot;attendance&quot;
+    const val LEAVE = &quot;leave&quot;
+    const val APPLY_LEAVE = &quot;leave/apply&quot;
+    const val TEAM = &quot;team&quot;
+    const val PROFILE = &quot;profile&quot;
+    const val NEWS = &quot;news&quot;
+    const val NEWS_DETAIL = &quot;news/{id}&quot;
+    const val REGULARIZE = &quot;attendance/regularize?date={date}&quot;
+    const val EXPENSES = &quot;expenses&quot;
+    const val NEW_EXPENSE = &quot;expenses/new&quot;
+    const val DIRECTORY = &quot;directory&quot;
+    const val CALENDAR = &quot;calendar&quot;
+<span class="nc" id="L93">    fun newsDetail(id: String) = &quot;news/$id&quot;</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">    fun regularize(date: java.time.LocalDate?) = &quot;attendance/regularize?date=${date ?: &quot;&quot;}&quot;</span>
+}
+
+<span class="fc" id="L97">private data class Tab(val route: String, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)</span>
+
+@HiltViewModel
+<span class="fc" id="L100">class ScaffoldViewModel @Inject constructor(team: TeamRepository) : ViewModel() {</span>
+<span class="fc" id="L101">    val approvals = team.pendingCount</span>
+}
+
+/** Wide windows (tablets, unfolded foldables, landscape) get a side rail and centred content. */
+@Composable
+<span class="pc bpc" id="L106" title="1 of 4 branches missed.">private fun isWide() = LocalConfiguration.current.screenWidthDp &gt;= 600</span>
+
+@Composable
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">fun MainScaffold(user: User, destination: String?, onDestinationConsumed: () -&gt; Unit, vm: ScaffoldViewModel = hiltViewModel()) {</span>
+<span class="fc" id="L110">    val nav = rememberNavController()</span>
+<span class="fc" id="L111">    val snackbar = remember { SnackbarHostState() }</span>
+<span class="fc" id="L112">    val approvals by vm.approvals.collectAsStateWithLifecycle()</span>
+<span class="pc" id="L113">    var startCheckIn by rememberSaveable { mutableStateOf(false) }</span>
+<span class="fc" id="L114">    val wide = isWide()</span>
+<span class="fc" id="L115">    val tabs = buildList {</span>
+<span class="fc" id="L116">        add(Tab(Routes.HOME, R.string.nav_home, Icons.Outlined.Home, Icons.Filled.Home))</span>
+<span class="fc" id="L117">        add(Tab(Routes.ATTENDANCE, R.string.nav_attendance, Icons.Outlined.Schedule, Icons.Filled.Schedule))</span>
+<span class="fc" id="L118">        add(Tab(Routes.LEAVE, R.string.nav_leave, Icons.Outlined.BeachAccess, Icons.Filled.BeachAccess))</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (user.isManager) add(Tab(Routes.TEAM, R.string.nav_team, Icons.Outlined.Groups, Icons.Filled.Groups))</span>
+<span class="fc" id="L120">        add(Tab(Routes.PROFILE, R.string.nav_profile, Icons.Outlined.Person, Icons.Filled.Person))</span>
+<span class="fc" id="L121">    }</span>
+<span class="fc" id="L122">    val backStack by nav.currentBackStackEntryAsState()</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">    val current = backStack?.destination</span>
+<span class="pc bpc" id="L124" title="1 of 6 branches missed.">    val showNav = tabs.any { t -&gt; current?.hierarchy?.any { it.route == t.route } == true }</span>
+
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">    LaunchedEffect(destination) {</span>
+<span class="pc bpc" id="L127" title="6 of 8 branches missed.">        when (destination) {</span>
+<span class="nc" id="L128">            &quot;leave&quot; -&gt; nav.switchTab(Routes.LEAVE)</span>
+<span class="nc" id="L129">            &quot;home&quot; -&gt; nav.switchTab(Routes.HOME)</span>
+<span class="nc" id="L130">            &quot;attendance&quot; -&gt; nav.switchTab(Routes.ATTENDANCE)</span>
+<span class="nc" id="L131">            &quot;checkin&quot; -&gt; { nav.switchTab(Routes.HOME); startCheckIn = true }</span>
+<span class="nc" id="L132">            &quot;expenses&quot; -&gt; { nav.switchTab(Routes.HOME); nav.navigate(Routes.EXPENSES) }</span>
+        }
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">        if (destination != null) onDestinationConsumed()</span>
+<span class="fc" id="L135">    }</span>
+
+    @Composable
+<span class="nc" id="L138">    fun TabIcon(t: Tab, selected: Boolean) {</span>
+<span class="pc bpc" id="L139" title="9 of 20 branches missed.">        if (t.route == Routes.TEAM &amp;&amp; approvals &gt; 0) BadgedBox(badge = { Badge { Text(&quot;$approvals&quot;) } }) {</span>
+<span class="pc bpc" id="L140" title="3 of 10 branches missed.">            Icon(if (selected) t.selectedIcon else t.icon, null)</span>
+<span class="pc bpc" id="L141" title="1 of 4 branches missed.">        } else Icon(if (selected) t.selectedIcon else t.icon, null)</span>
+<span class="fc" id="L142">    }</span>
+
+<span class="pc bpc" id="L144" title="2 of 4 branches missed.">    CompositionLocalProvider(LocalSnackbar provides snackbar) {</span>
+<span class="pc bpc" id="L145" title="4 of 8 branches missed.">        Scaffold(</span>
+<span class="pc bpc" id="L146" title="5 of 8 branches missed.">            snackbarHost = { SnackbarHost(snackbar) },</span>
+<span class="fc" id="L147">            bottomBar = {</span>
+<span class="pc bpc" id="L148" title="3 of 12 branches missed.">                if (showNav &amp;&amp; !wide) NavigationBar {</span>
+<span class="pc bpc" id="L149" title="4 of 6 branches missed.">                    tabs.forEach { t -&gt;</span>
+<span class="pc bpc" id="L150" title="2 of 6 branches missed.">                        val selected = current?.hierarchy?.any { it.route == t.route } == true</span>
+<span class="pc bpc" id="L151" title="2 of 8 branches missed.">                        NavigationBarItem(selected = selected, onClick = { nav.switchTab(t.route) }, icon = { TabIcon(t, selected) },</span>
+<span class="pc bpc" id="L152" title="3 of 8 branches missed.">                            label = { Text(stringResource(t.label)) }, modifier = Modifier.testTag(&quot;nav_${t.route}&quot;))</span>
+<span class="pc" id="L153">                    }</span>
+<span class="fc" id="L154">                }</span>
+<span class="fc" id="L155">            }</span>
+<span class="fc" id="L156">        ) { padding -&gt;</span>
+<span class="pc bpc" id="L157" title="4 of 6 branches missed.">            Row(Modifier.fillMaxSize().padding(padding)) {</span>
+<span class="fc bfc" id="L158" title="All 4 branches covered.">                if (showNav &amp;&amp; wide) NavigationRail(Modifier.fillMaxHeight().testTag(&quot;nav_rail&quot;)) {</span>
+<span class="pc bpc" id="L159" title="4 of 6 branches missed.">                    tabs.forEach { t -&gt;</span>
+<span class="pc bpc" id="L160" title="2 of 6 branches missed.">                        val selected = current?.hierarchy?.any { it.route == t.route } == true</span>
+<span class="pc bpc" id="L161" title="2 of 8 branches missed.">                        NavigationRailItem(selected = selected, onClick = { nav.switchTab(t.route) }, icon = { TabIcon(t, selected) },</span>
+<span class="pc bpc" id="L162" title="3 of 8 branches missed.">                            label = { Text(stringResource(t.label)) }, modifier = Modifier.testTag(&quot;nav_${t.route}&quot;))</span>
+<span class="pc" id="L163">                    }</span>
+<span class="fc" id="L164">                }</span>
+<span class="fc" id="L165">                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {</span>
+<span class="fc" id="L166">                    Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {</span>
+<span class="pc" id="L167">                        WorkMateNavHost(nav, startCheckIn, onCheckInStarted = { startCheckIn = false })</span>
+<span class="fc" id="L168">                    }</span>
+<span class="fc" id="L169">                }</span>
+<span class="pc" id="L170">            }</span>
+<span class="pc" id="L171">        }</span>
+<span class="fc" id="L172">    }</span>
+<span class="fc" id="L173">}</span>
+
+@Composable
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">private fun WorkMateNavHost(nav: NavHostController, startCheckIn: Boolean, onCheckInStarted: () -&gt; Unit) {</span>
+<span class="pc bpc" id="L177" title="2 of 4 branches missed.">    NavHost(nav, startDestination = Routes.HOME) {</span>
+<span class="fc" id="L178">        composable(Routes.HOME) {</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">            HomeScreen(</span>
+<span class="fc" id="L180">                nav = HomeNavigation(</span>
+<span class="nc" id="L181">                    openLeave = { nav.switchTab(Routes.LEAVE) },</span>
+<span class="nc" id="L182">                    applyLeave = { nav.navigate(Routes.APPLY_LEAVE) },</span>
+<span class="nc" id="L183">                    openTeam = { nav.switchTab(Routes.TEAM) },</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                    openNews = { id -&gt; nav.navigate(if (id == null) Routes.NEWS else Routes.newsDetail(id)) },</span>
+<span class="fc" id="L185">                    openExpenses = { nav.navigate(Routes.EXPENSES) },</span>
+<span class="nc" id="L186">                    openDirectory = { nav.navigate(Routes.DIRECTORY) },</span>
+<span class="fc" id="L187">                    openCalendar = { nav.navigate(Routes.CALENDAR) },</span>
+<span class="nc" id="L188">                    openAttendance = { nav.navigate(Routes.regularize(null)) }</span>
+                ),
+<span class="fc" id="L190">                startCheckIn = startCheckIn,</span>
+<span class="fc" id="L191">                onCheckInStarted = onCheckInStarted</span>
+            )
+<span class="fc" id="L193">        }</span>
+<span class="pc bpc" id="L194" title="1 of 2 branches missed.">        composable(Routes.ATTENDANCE) { AttendanceScreen(onFix = { nav.navigate(Routes.regularize(it)) }) }</span>
+<span class="fc" id="L195">        composable(Routes.REGULARIZE, arguments = listOf(navArgument(&quot;date&quot;) { type = NavType.StringType; defaultValue = &quot;&quot; })) {</span>
+<span class="nc bnc" id="L196" title="All 2 branches missed.">            RegularizeScreen(onDone = { nav.popBackStack() })</span>
+<span class="nc" id="L197">        }</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">        composable(Routes.LEAVE) { LeaveScreen(onApply = { nav.navigate(Routes.APPLY_LEAVE) }) }</span>
+<span class="pc bnc" id="L199" title="All 2 branches missed.">        composable(Routes.APPLY_LEAVE) { ApplyLeaveScreen(onDone = { nav.popBackStack() }) }</span>
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">        composable(Routes.TEAM) { TeamScreen() }</span>
+<span class="pc bnc" id="L201" title="All 2 branches missed.">        composable(Routes.PROFILE) { ProfileScreen() }</span>
+<span class="pc bpc" id="L202" title="1 of 2 branches missed.">        composable(Routes.EXPENSES) { ExpensesScreen(onBack = { nav.popBackStack() }, onNew = { nav.navigate(Routes.NEW_EXPENSE) }) }</span>
+<span class="pc bpc" id="L203" title="1 of 2 branches missed.">        composable(Routes.NEW_EXPENSE) { NewExpenseScreen(onDone = { nav.popBackStack() }) }</span>
+<span class="pc bnc" id="L204" title="All 2 branches missed.">        composable(Routes.DIRECTORY) { DirectoryScreen(onBack = { nav.popBackStack() }) }</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">        composable(Routes.CALENDAR) { CalendarScreen(onBack = { nav.popBackStack() }) }</span>
+<span class="pc bnc" id="L206" title="All 2 branches missed.">        composable(Routes.NEWS) { NewsListScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.newsDetail(it)) }) }</span>
+<span class="fc" id="L207">        composable(Routes.NEWS_DETAIL, arguments = listOf(navArgument(&quot;id&quot;) { type = NavType.StringType })) { entry -&gt;</span>
+<span class="nc bnc" id="L208" title="All 6 branches missed.">            NewsDetailScreen(entry.arguments?.getString(&quot;id&quot;).orEmpty(), onBack = { nav.popBackStack() })</span>
+<span class="nc" id="L209">        }</span>
+<span class="fc" id="L210">    }</span>
+<span class="fc" id="L211">}</span>
+
+/** Standard bottom-navigation behaviour: one copy of each tab, state restored when you come back. */
+<span class="fc" id="L214">private fun NavHostController.switchTab(route: String) = navigate(route) {</span>
+<span class="fc" id="L215">    popUpTo(graph.findStartDestination().id) { saveState = true }</span>
+<span class="fc" id="L216">    launchSingleTop = true</span>
+<span class="fc" id="L217">    restoreState = true</span>
+<span class="fc" id="L218">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

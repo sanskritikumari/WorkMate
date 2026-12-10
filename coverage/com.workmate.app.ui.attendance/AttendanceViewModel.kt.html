@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttendanceViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.attendance</a> &gt; <span class="el_source">AttendanceViewModel.kt</span></div><h1>AttendanceViewModel.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.attendance
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.core.model.AttendanceRecord
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.rules.AttendanceRules
+import com.workmate.app.core.rules.LeaveRules
+import com.workmate.app.core.rules.MonthSummary
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.AttendanceRepository
+import com.workmate.app.data.LeaveRepository
+import com.workmate.app.ui.components.MessageQueue
+import com.workmate.app.ui.components.uiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+import javax.inject.Inject
+
+sealed interface DayRow {
+    val date: LocalDate
+<span class="fc" id="L31">    data class Worked(override val date: LocalDate, val record: AttendanceRecord, val late: Boolean, val hours: Double) : DayRow</span>
+<span class="nc" id="L32">    data class OnLeave(override val date: LocalDate, val type: com.workmate.app.core.model.LeaveType, val halfDay: Boolean) : DayRow</span>
+<span class="nc" id="L33">    data class Holiday(override val date: LocalDate, val name: String) : DayRow</span>
+<span class="fc" id="L34">    data class Absent(override val date: LocalDate) : DayRow</span>
+}
+
+<span class="fc" id="L37">data class AttendanceUiState(</span>
+<span class="fc" id="L38">    val month: YearMonth,</span>
+<span class="fc" id="L39">    val canGoNext: Boolean = false,</span>
+<span class="fc" id="L40">    val summary: MonthSummary? = null,</span>
+<span class="fc" id="L41">    val days: List&lt;DayRow&gt; = emptyList(),</span>
+<span class="fc" id="L42">    val corrections: List&lt;com.workmate.app.core.model.RegularizationRequest&gt; = emptyList(),</span>
+<span class="fc" id="L43">    val loading: Boolean = false</span>
+<span class="fc" id="L44">)</span>
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+<span class="fc" id="L48">class AttendanceViewModel @Inject constructor(</span>
+<span class="fc" id="L49">    private val attendance: AttendanceRepository,</span>
+    leave: LeaveRepository,
+    regularizations: com.workmate.app.data.RegularizationRepository,
+    session: SessionStore,
+<span class="fc" id="L53">    private val time: TimeProvider</span>
+<span class="fc" id="L54">) : ViewModel() {</span>
+<span class="fc" id="L55">    val messages = MessageQueue()</span>
+<span class="fc" id="L56">    private val month = MutableStateFlow(YearMonth.from(time.today()))</span>
+<span class="fc" id="L57">    private val loading = MutableStateFlow(false)</span>
+
+<span class="fc" id="L59">    val state: StateFlow&lt;AttendanceUiState&gt; = combine(</span>
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">        combine(month, month.flatMapLatest { attendance.observeMonth(it) }, leave.observeMine(), session.officeConfig, loading) { m, r, l, o, ld -&gt; Inputs(m, r, l, o, ld) },</span>
+<span class="fc" id="L61">        regularizations.observeMine()</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">    ) { (m, records, leaves, office, isLoading), corrections -&gt;</span>
+<span class="fc" id="L63">        val today = time.today()</span>
+<span class="fc" id="L64">        val days = mutableListOf&lt;DayRow&gt;()</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        if (office != null) {</span>
+<span class="fc" id="L66">            var d = minOf(m.atEndOfMonth(), today)</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            while (!d.isBefore(m.atDay(1))) {</span>
+<span class="fc" id="L68">                val r = records.firstOrNull { it.date == d }</span>
+<span class="pc bpc" id="L69" title="3 of 6 branches missed.">                val l = leaves.firstOrNull { it.status == LeaveStatus.APPROVED &amp;&amp; !d.isBefore(it.from) &amp;&amp; !d.isAfter(it.to) }</span>
+<span class="fc" id="L70">                val h = office.holidays.firstOrNull { it.date == d }</span>
+<span class="fc" id="L71">                when {</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">                    r != null -&gt; days += DayRow.Worked(d, r, AttendanceRules.isLate(r.checkIn, office, time.zone()), AttendanceRules.hoursWorked(r, time.now()))</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">                    h != null -&gt; days += DayRow.Holiday(d, h.name)</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">                    !LeaveRules.isWorkingDay(d, office.holidays) -&gt; Unit          // weekends are left out</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">                    l != null -&gt; days += DayRow.OnLeave(d, l.type, l.halfDay)</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                    d != today -&gt; days += DayRow.Absent(d)</span>
+                }
+<span class="fc" id="L78">                d = d.minusDays(1)</span>
+            }
+        }
+<span class="pc bpc" id="L81" title="1 of 4 branches missed.">        AttendanceUiState(</span>
+<span class="fc" id="L82">            month = m,</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">            canGoNext = m &lt; YearMonth.from(today),</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">            summary = office?.let { AttendanceRules.monthSummary(m, records, leaves, it, today, time.zone(), time.now()) },</span>
+<span class="fc" id="L85">            days = days,</span>
+<span class="pc" id="L86">            corrections = corrections.filter { YearMonth.from(it.date) == m },</span>
+<span class="fc" id="L87">            loading = isLoading</span>
+        )
+<span class="fc" id="L89">    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AttendanceUiState(YearMonth.from(time.today())))</span>
+
+<span class="fc" id="L91">    private data class Inputs(</span>
+<span class="pc" id="L92">        val m: YearMonth, val records: List&lt;AttendanceRecord&gt;, val leaves: List&lt;com.workmate.app.core.model.LeaveRequest&gt;,</span>
+<span class="pc" id="L93">        val office: com.workmate.app.core.model.OfficeConfig?, val loading: Boolean</span>
+    )
+
+<span class="fc" id="L96">    init { load() }</span>
+
+<span class="nc" id="L98">    fun previous() { month.value = month.value.minusMonths(1); load() }</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">    fun next() { if (month.value &lt; YearMonth.from(time.today())) { month.value = month.value.plusMonths(1); load() } }</span>
+
+    private fun load() {
+<span class="fc" id="L102">        val m = month.value</span>
+<span class="fc" id="L103">        viewModelScope.launch {</span>
+<span class="fc" id="L104">            loading.value = true</span>
+<span class="pc bpc" id="L105" title="4 of 6 branches missed.">            attendance.pull(m).onFailure { if (m != YearMonth.from(time.today())) messages.send(it.uiText()) }</span>
+<span class="fc" id="L106">            loading.value = false</span>
+<span class="fc" id="L107">        }</span>
+<span class="fc" id="L108">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

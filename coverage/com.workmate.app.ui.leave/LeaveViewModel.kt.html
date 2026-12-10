@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeaveViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.leave</a> &gt; <span class="el_source">LeaveViewModel.kt</span></div><h1>LeaveViewModel.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.leave
+
+import com.workmate.app.ui.components.uiText
+import com.workmate.app.R
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.core.model.LeaveBalance
+import com.workmate.app.core.model.LeaveRequest
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.LeaveRepository
+import com.workmate.app.data.SyncCoordinator
+import com.workmate.app.ui.components.MessageQueue
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+<span class="fc" id="L22">data class LeaveUiState(</span>
+<span class="fc" id="L23">    val balances: List&lt;LeaveBalance&gt; = emptyList(),</span>
+<span class="fc" id="L24">    val upcoming: List&lt;LeaveRequest&gt; = emptyList(),</span>
+<span class="fc" id="L25">    val past: List&lt;LeaveRequest&gt; = emptyList(),</span>
+<span class="fc" id="L26">    val loaded: Boolean = false</span>
+<span class="fc" id="L27">)</span>
+
+@HiltViewModel
+<span class="fc" id="L30">class LeaveViewModel @Inject constructor(</span>
+<span class="fc" id="L31">    private val leave: LeaveRepository,</span>
+<span class="fc" id="L32">    private val sync: SyncCoordinator,</span>
+<span class="fc" id="L33">    private val time: TimeProvider</span>
+<span class="fc" id="L34">) : ViewModel() {</span>
+<span class="fc" id="L35">    val messages = MessageQueue()</span>
+
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">    val state: StateFlow&lt;LeaveUiState&gt; = combine(leave.observeBalances(), leave.observeMine()) { balances, mine -&gt;</span>
+<span class="fc" id="L38">        val today = time.today()</span>
+<span class="pc bpc" id="L39" title="2 of 6 branches missed.">        val (upcoming, past) = mine.partition { !it.to.isBefore(today) &amp;&amp; it.status != LeaveStatus.CANCELLED &amp;&amp; it.status != LeaveStatus.REJECTED }</span>
+<span class="fc" id="L40">        LeaveUiState(balances, upcoming.sortedBy { it.from }, past.sortedByDescending { it.from }, loaded = true)</span>
+<span class="fc" id="L41">    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LeaveUiState())</span>
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">    fun canCancel(r: LeaveRequest) = !r.cancelRequested &amp;&amp;</span>
+<span class="pc bpc" id="L44" title="5 of 6 branches missed.">        (r.status == LeaveStatus.PENDING || (r.status == LeaveStatus.APPROVED &amp;&amp; r.from.isAfter(time.today())))</span>
+
+<span class="fc" id="L46">    fun cancel(r: LeaveRequest) = viewModelScope.launch {</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        leave.cancel(r.id)</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">            .onSuccess {</span>
+<span class="pc bpc" id="L49" title="3 of 4 branches missed.">                messages.send(if (r.syncState == com.workmate.app.core.model.SyncState.PENDING &amp;&amp; !r.cancelRequested) R.string.msg_withdrawn else R.string.msg_cancellation_sent)</span>
+<span class="fc" id="L50">                sync.requestSync()</span>
+<span class="fc" id="L51">            }</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">            .onFailure { messages.send(it.uiText()) }</span>
+<span class="fc" id="L53">    }</span>
+
+<span class="nc" id="L55">    fun retry(r: LeaveRequest) = viewModelScope.launch { leave.retry(r.id); sync.requestSync() }</span>
+<span class="nc" id="L56">    fun discard(r: LeaveRequest) = viewModelScope.launch { leave.discard(r.id); messages.send(R.string.msg_removed) }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

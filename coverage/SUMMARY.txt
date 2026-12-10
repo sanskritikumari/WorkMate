@@ -1,0 +1,11 @@
+Logic layers: lines 81.8% (1472/1800), branches 66.2%
+  core/database        lines  98.9%  branches  84.8%
+  core/network         lines  58.1%  branches  65.5%
+  core/receipts        lines  30.4%  branches   9.4%
+  core/rules           lines 100.0%  branches  90.9%
+  core/security        lines  75.7%  branches  63.3%
+  core/work            lines  98.1%  branches  88.9%
+  data                 lines  92.3%  branches  62.4%
+  mock                 lines  98.9%  branches  83.0%
+  server               lines  75.8%  branches  54.5%
+  widget               lines  19.2%  branches   9.5%

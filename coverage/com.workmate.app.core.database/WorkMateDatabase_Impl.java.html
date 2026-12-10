@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WorkMateDatabase_Impl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.database</a> &gt; <span class="el_source">WorkMateDatabase_Impl.java</span></div><h1>WorkMateDatabase_Impl.java</h1><pre class="source lang-java linenums">package com.workmate.app.core.database;
+
+import androidx.annotation.NonNull;
+import androidx.room.DatabaseConfiguration;
+import androidx.room.InvalidationTracker;
+import androidx.room.RoomDatabase;
+import androidx.room.RoomOpenHelper;
+import androidx.room.migration.AutoMigrationSpec;
+import androidx.room.migration.Migration;
+import androidx.room.util.DBUtil;
+import androidx.room.util.TableInfo;
+import androidx.sqlite.db.SupportSQLiteDatabase;
+import androidx.sqlite.db.SupportSQLiteOpenHelper;
+import java.lang.Class;
+import java.lang.Override;
+import java.lang.String;
+import java.lang.SuppressWarnings;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.processing.Generated;
+
+@Generated(&quot;androidx.room.RoomProcessor&quot;)
+@SuppressWarnings({&quot;unchecked&quot;, &quot;deprecation&quot;})
+<span class="fc" id="L29">public final class WorkMateDatabase_Impl extends WorkMateDatabase {</span>
+  private volatile AttendanceDao _attendanceDao;
+
+  private volatile LeaveDao _leaveDao;
+
+  private volatile BalanceDao _balanceDao;
+
+  private volatile AnnouncementDao _announcementDao;
+
+  private volatile RegularizationDao _regularizationDao;
+
+  private volatile ExpenseDao _expenseDao;
+
+  private volatile PersonDao _personDao;
+
+  @Override
+  @NonNull
+  protected SupportSQLiteOpenHelper createOpenHelper(@NonNull final DatabaseConfiguration config) {
+<span class="fc" id="L47">    final SupportSQLiteOpenHelper.Callback _openCallback = new RoomOpenHelper(config, new RoomOpenHelper.Delegate(2) {</span>
+      @Override
+      public void createAllTables(@NonNull final SupportSQLiteDatabase db) {
+<span class="fc" id="L50">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS `attendance` (`userId` TEXT NOT NULL, `date` TEXT NOT NULL, `checkIn` INTEGER NOT NULL, `checkOut` INTEGER, `mode` TEXT NOT NULL, `distanceMeters` INTEGER, `note` TEXT NOT NULL, `syncState` TEXT NOT NULL, PRIMARY KEY(`userId`, `date`))&quot;);</span>
+<span class="fc" id="L51">        db.execSQL(&quot;CREATE INDEX IF NOT EXISTS `index_attendance_syncState` ON `attendance` (`syncState`)&quot;);</span>
+<span class="fc" id="L52">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS `leave_requests` (`id` TEXT NOT NULL, `employeeId` TEXT NOT NULL, `employeeName` TEXT NOT NULL, `type` TEXT NOT NULL, `fromDate` TEXT NOT NULL, `toDate` TEXT NOT NULL, `halfDay` INTEGER NOT NULL, `days` REAL NOT NULL, `reason` TEXT NOT NULL, `status` TEXT NOT NULL, `managerComment` TEXT, `appliedAt` INTEGER NOT NULL, `pendingAction` TEXT NOT NULL, `syncError` TEXT, PRIMARY KEY(`id`))&quot;);</span>
+<span class="fc" id="L53">        db.execSQL(&quot;CREATE INDEX IF NOT EXISTS `index_leave_requests_employeeId` ON `leave_requests` (`employeeId`)&quot;);</span>
+<span class="fc" id="L54">        db.execSQL(&quot;CREATE INDEX IF NOT EXISTS `index_leave_requests_pendingAction` ON `leave_requests` (`pendingAction`)&quot;);</span>
+<span class="fc" id="L55">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS `leave_balances` (`userId` TEXT NOT NULL, `type` TEXT NOT NULL, `total` REAL NOT NULL, `used` REAL NOT NULL, `pending` REAL NOT NULL, PRIMARY KEY(`userId`, `type`))&quot;);</span>
+<span class="fc" id="L56">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS `announcements` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `author` TEXT NOT NULL, `publishedAt` INTEGER NOT NULL, `pinned` INTEGER NOT NULL, `read` INTEGER NOT NULL, PRIMARY KEY(`id`))&quot;);</span>
+<span class="fc" id="L57">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS `regularizations` (`id` TEXT NOT NULL, `employeeId` TEXT NOT NULL, `employeeName` TEXT NOT NULL, `date` TEXT NOT NULL, `checkIn` TEXT NOT NULL, `checkOut` TEXT NOT NULL, `reason` TEXT NOT NULL, `status` TEXT NOT NULL, `managerComment` TEXT, `appliedAt` INTEGER NOT NULL, `pendingAction` TEXT NOT NULL, `syncError` TEXT, PRIMARY KEY(`id`))&quot;);</span>
+<span class="fc" id="L58">        db.execSQL(&quot;CREATE INDEX IF NOT EXISTS `index_regularizations_employeeId` ON `regularizations` (`employeeId`)&quot;);</span>
+<span class="fc" id="L59">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS `expenses` (`id` TEXT NOT NULL, `employeeId` TEXT NOT NULL, `employeeName` TEXT NOT NULL, `category` TEXT NOT NULL, `amountPaise` INTEGER NOT NULL, `date` TEXT NOT NULL, `description` TEXT NOT NULL, `hasReceipt` INTEGER NOT NULL, `localReceiptPath` TEXT, `status` TEXT NOT NULL, `managerComment` TEXT, `appliedAt` INTEGER NOT NULL, `pendingAction` TEXT NOT NULL, `syncError` TEXT, PRIMARY KEY(`id`))&quot;);</span>
+<span class="fc" id="L60">        db.execSQL(&quot;CREATE INDEX IF NOT EXISTS `index_expenses_employeeId` ON `expenses` (`employeeId`)&quot;);</span>
+<span class="fc" id="L61">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS `people` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `designation` TEXT NOT NULL, `department` TEXT NOT NULL, `email` TEXT NOT NULL, `phone` TEXT NOT NULL, `location` TEXT NOT NULL, `managerName` TEXT, PRIMARY KEY(`id`))&quot;);</span>
+<span class="fc" id="L62">        db.execSQL(&quot;CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)&quot;);</span>
+<span class="fc" id="L63">        db.execSQL(&quot;INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ff07959c5418259923c5f3979a2112c6')&quot;);</span>
+<span class="fc" id="L64">      }</span>
+
+      @Override
+      public void dropAllTables(@NonNull final SupportSQLiteDatabase db) {
+<span class="nc" id="L68">        db.execSQL(&quot;DROP TABLE IF EXISTS `attendance`&quot;);</span>
+<span class="nc" id="L69">        db.execSQL(&quot;DROP TABLE IF EXISTS `leave_requests`&quot;);</span>
+<span class="nc" id="L70">        db.execSQL(&quot;DROP TABLE IF EXISTS `leave_balances`&quot;);</span>
+<span class="nc" id="L71">        db.execSQL(&quot;DROP TABLE IF EXISTS `announcements`&quot;);</span>
+<span class="nc" id="L72">        db.execSQL(&quot;DROP TABLE IF EXISTS `regularizations`&quot;);</span>
+<span class="nc" id="L73">        db.execSQL(&quot;DROP TABLE IF EXISTS `expenses`&quot;);</span>
+<span class="nc" id="L74">        db.execSQL(&quot;DROP TABLE IF EXISTS `people`&quot;);</span>
+<span class="nc" id="L75">        final List&lt;? extends RoomDatabase.Callback&gt; _callbacks = mCallbacks;</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (_callbacks != null) {</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">          for (RoomDatabase.Callback _callback : _callbacks) {</span>
+<span class="nc" id="L78">            _callback.onDestructiveMigration(db);</span>
+<span class="nc" id="L79">          }</span>
+        }
+<span class="nc" id="L81">      }</span>
+
+      @Override
+      public void onCreate(@NonNull final SupportSQLiteDatabase db) {
+<span class="fc" id="L85">        final List&lt;? extends RoomDatabase.Callback&gt; _callbacks = mCallbacks;</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">        if (_callbacks != null) {</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">          for (RoomDatabase.Callback _callback : _callbacks) {</span>
+<span class="nc" id="L88">            _callback.onCreate(db);</span>
+<span class="nc" id="L89">          }</span>
+        }
+<span class="fc" id="L91">      }</span>
+
+      @Override
+      public void onOpen(@NonNull final SupportSQLiteDatabase db) {
+<span class="fc" id="L95">        mDatabase = db;</span>
+<span class="fc" id="L96">        internalInitInvalidationTracker(db);</span>
+<span class="fc" id="L97">        final List&lt;? extends RoomDatabase.Callback&gt; _callbacks = mCallbacks;</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (_callbacks != null) {</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">          for (RoomDatabase.Callback _callback : _callbacks) {</span>
+<span class="nc" id="L100">            _callback.onOpen(db);</span>
+<span class="nc" id="L101">          }</span>
+        }
+<span class="fc" id="L103">      }</span>
+
+      @Override
+      public void onPreMigrate(@NonNull final SupportSQLiteDatabase db) {
+<span class="fc" id="L107">        DBUtil.dropFtsSyncTriggers(db);</span>
+<span class="fc" id="L108">      }</span>
+
+      @Override
+      public void onPostMigrate(@NonNull final SupportSQLiteDatabase db) {
+<span class="fc" id="L112">      }</span>
+
+      @Override
+      @NonNull
+      public RoomOpenHelper.ValidationResult onValidateSchema(
+          @NonNull final SupportSQLiteDatabase db) {
+<span class="fc" id="L118">        final HashMap&lt;String, TableInfo.Column&gt; _columnsAttendance = new HashMap&lt;String, TableInfo.Column&gt;(8);</span>
+<span class="fc" id="L119">        _columnsAttendance.put(&quot;userId&quot;, new TableInfo.Column(&quot;userId&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L120">        _columnsAttendance.put(&quot;date&quot;, new TableInfo.Column(&quot;date&quot;, &quot;TEXT&quot;, true, 2, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L121">        _columnsAttendance.put(&quot;checkIn&quot;, new TableInfo.Column(&quot;checkIn&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L122">        _columnsAttendance.put(&quot;checkOut&quot;, new TableInfo.Column(&quot;checkOut&quot;, &quot;INTEGER&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L123">        _columnsAttendance.put(&quot;mode&quot;, new TableInfo.Column(&quot;mode&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L124">        _columnsAttendance.put(&quot;distanceMeters&quot;, new TableInfo.Column(&quot;distanceMeters&quot;, &quot;INTEGER&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L125">        _columnsAttendance.put(&quot;note&quot;, new TableInfo.Column(&quot;note&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L126">        _columnsAttendance.put(&quot;syncState&quot;, new TableInfo.Column(&quot;syncState&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L127">        final HashSet&lt;TableInfo.ForeignKey&gt; _foreignKeysAttendance = new HashSet&lt;TableInfo.ForeignKey&gt;(0);</span>
+<span class="fc" id="L128">        final HashSet&lt;TableInfo.Index&gt; _indicesAttendance = new HashSet&lt;TableInfo.Index&gt;(1);</span>
+<span class="fc" id="L129">        _indicesAttendance.add(new TableInfo.Index(&quot;index_attendance_syncState&quot;, false, Arrays.asList(&quot;syncState&quot;), Arrays.asList(&quot;ASC&quot;)));</span>
+<span class="fc" id="L130">        final TableInfo _infoAttendance = new TableInfo(&quot;attendance&quot;, _columnsAttendance, _foreignKeysAttendance, _indicesAttendance);</span>
+<span class="fc" id="L131">        final TableInfo _existingAttendance = TableInfo.read(db, &quot;attendance&quot;);</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">        if (!_infoAttendance.equals(_existingAttendance)) {</span>
+<span class="nc" id="L133">          return new RoomOpenHelper.ValidationResult(false, &quot;attendance(com.workmate.app.core.database.AttendanceEntity).\n&quot;</span>
+                  + &quot; Expected:\n&quot; + _infoAttendance + &quot;\n&quot;
+                  + &quot; Found:\n&quot; + _existingAttendance);
+        }
+<span class="fc" id="L137">        final HashMap&lt;String, TableInfo.Column&gt; _columnsLeaveRequests = new HashMap&lt;String, TableInfo.Column&gt;(14);</span>
+<span class="fc" id="L138">        _columnsLeaveRequests.put(&quot;id&quot;, new TableInfo.Column(&quot;id&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L139">        _columnsLeaveRequests.put(&quot;employeeId&quot;, new TableInfo.Column(&quot;employeeId&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L140">        _columnsLeaveRequests.put(&quot;employeeName&quot;, new TableInfo.Column(&quot;employeeName&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L141">        _columnsLeaveRequests.put(&quot;type&quot;, new TableInfo.Column(&quot;type&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L142">        _columnsLeaveRequests.put(&quot;fromDate&quot;, new TableInfo.Column(&quot;fromDate&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L143">        _columnsLeaveRequests.put(&quot;toDate&quot;, new TableInfo.Column(&quot;toDate&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L144">        _columnsLeaveRequests.put(&quot;halfDay&quot;, new TableInfo.Column(&quot;halfDay&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L145">        _columnsLeaveRequests.put(&quot;days&quot;, new TableInfo.Column(&quot;days&quot;, &quot;REAL&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L146">        _columnsLeaveRequests.put(&quot;reason&quot;, new TableInfo.Column(&quot;reason&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L147">        _columnsLeaveRequests.put(&quot;status&quot;, new TableInfo.Column(&quot;status&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L148">        _columnsLeaveRequests.put(&quot;managerComment&quot;, new TableInfo.Column(&quot;managerComment&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L149">        _columnsLeaveRequests.put(&quot;appliedAt&quot;, new TableInfo.Column(&quot;appliedAt&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L150">        _columnsLeaveRequests.put(&quot;pendingAction&quot;, new TableInfo.Column(&quot;pendingAction&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L151">        _columnsLeaveRequests.put(&quot;syncError&quot;, new TableInfo.Column(&quot;syncError&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L152">        final HashSet&lt;TableInfo.ForeignKey&gt; _foreignKeysLeaveRequests = new HashSet&lt;TableInfo.ForeignKey&gt;(0);</span>
+<span class="fc" id="L153">        final HashSet&lt;TableInfo.Index&gt; _indicesLeaveRequests = new HashSet&lt;TableInfo.Index&gt;(2);</span>
+<span class="fc" id="L154">        _indicesLeaveRequests.add(new TableInfo.Index(&quot;index_leave_requests_employeeId&quot;, false, Arrays.asList(&quot;employeeId&quot;), Arrays.asList(&quot;ASC&quot;)));</span>
+<span class="fc" id="L155">        _indicesLeaveRequests.add(new TableInfo.Index(&quot;index_leave_requests_pendingAction&quot;, false, Arrays.asList(&quot;pendingAction&quot;), Arrays.asList(&quot;ASC&quot;)));</span>
+<span class="fc" id="L156">        final TableInfo _infoLeaveRequests = new TableInfo(&quot;leave_requests&quot;, _columnsLeaveRequests, _foreignKeysLeaveRequests, _indicesLeaveRequests);</span>
+<span class="fc" id="L157">        final TableInfo _existingLeaveRequests = TableInfo.read(db, &quot;leave_requests&quot;);</span>
+<span class="pc bpc" id="L158" title="1 of 2 branches missed.">        if (!_infoLeaveRequests.equals(_existingLeaveRequests)) {</span>
+<span class="nc" id="L159">          return new RoomOpenHelper.ValidationResult(false, &quot;leave_requests(com.workmate.app.core.database.LeaveRequestEntity).\n&quot;</span>
+                  + &quot; Expected:\n&quot; + _infoLeaveRequests + &quot;\n&quot;
+                  + &quot; Found:\n&quot; + _existingLeaveRequests);
+        }
+<span class="fc" id="L163">        final HashMap&lt;String, TableInfo.Column&gt; _columnsLeaveBalances = new HashMap&lt;String, TableInfo.Column&gt;(5);</span>
+<span class="fc" id="L164">        _columnsLeaveBalances.put(&quot;userId&quot;, new TableInfo.Column(&quot;userId&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L165">        _columnsLeaveBalances.put(&quot;type&quot;, new TableInfo.Column(&quot;type&quot;, &quot;TEXT&quot;, true, 2, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L166">        _columnsLeaveBalances.put(&quot;total&quot;, new TableInfo.Column(&quot;total&quot;, &quot;REAL&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L167">        _columnsLeaveBalances.put(&quot;used&quot;, new TableInfo.Column(&quot;used&quot;, &quot;REAL&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L168">        _columnsLeaveBalances.put(&quot;pending&quot;, new TableInfo.Column(&quot;pending&quot;, &quot;REAL&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L169">        final HashSet&lt;TableInfo.ForeignKey&gt; _foreignKeysLeaveBalances = new HashSet&lt;TableInfo.ForeignKey&gt;(0);</span>
+<span class="fc" id="L170">        final HashSet&lt;TableInfo.Index&gt; _indicesLeaveBalances = new HashSet&lt;TableInfo.Index&gt;(0);</span>
+<span class="fc" id="L171">        final TableInfo _infoLeaveBalances = new TableInfo(&quot;leave_balances&quot;, _columnsLeaveBalances, _foreignKeysLeaveBalances, _indicesLeaveBalances);</span>
+<span class="fc" id="L172">        final TableInfo _existingLeaveBalances = TableInfo.read(db, &quot;leave_balances&quot;);</span>
+<span class="pc bpc" id="L173" title="1 of 2 branches missed.">        if (!_infoLeaveBalances.equals(_existingLeaveBalances)) {</span>
+<span class="nc" id="L174">          return new RoomOpenHelper.ValidationResult(false, &quot;leave_balances(com.workmate.app.core.database.LeaveBalanceEntity).\n&quot;</span>
+                  + &quot; Expected:\n&quot; + _infoLeaveBalances + &quot;\n&quot;
+                  + &quot; Found:\n&quot; + _existingLeaveBalances);
+        }
+<span class="fc" id="L178">        final HashMap&lt;String, TableInfo.Column&gt; _columnsAnnouncements = new HashMap&lt;String, TableInfo.Column&gt;(7);</span>
+<span class="fc" id="L179">        _columnsAnnouncements.put(&quot;id&quot;, new TableInfo.Column(&quot;id&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L180">        _columnsAnnouncements.put(&quot;title&quot;, new TableInfo.Column(&quot;title&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L181">        _columnsAnnouncements.put(&quot;body&quot;, new TableInfo.Column(&quot;body&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L182">        _columnsAnnouncements.put(&quot;author&quot;, new TableInfo.Column(&quot;author&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L183">        _columnsAnnouncements.put(&quot;publishedAt&quot;, new TableInfo.Column(&quot;publishedAt&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L184">        _columnsAnnouncements.put(&quot;pinned&quot;, new TableInfo.Column(&quot;pinned&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L185">        _columnsAnnouncements.put(&quot;read&quot;, new TableInfo.Column(&quot;read&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L186">        final HashSet&lt;TableInfo.ForeignKey&gt; _foreignKeysAnnouncements = new HashSet&lt;TableInfo.ForeignKey&gt;(0);</span>
+<span class="fc" id="L187">        final HashSet&lt;TableInfo.Index&gt; _indicesAnnouncements = new HashSet&lt;TableInfo.Index&gt;(0);</span>
+<span class="fc" id="L188">        final TableInfo _infoAnnouncements = new TableInfo(&quot;announcements&quot;, _columnsAnnouncements, _foreignKeysAnnouncements, _indicesAnnouncements);</span>
+<span class="fc" id="L189">        final TableInfo _existingAnnouncements = TableInfo.read(db, &quot;announcements&quot;);</span>
+<span class="pc bpc" id="L190" title="1 of 2 branches missed.">        if (!_infoAnnouncements.equals(_existingAnnouncements)) {</span>
+<span class="nc" id="L191">          return new RoomOpenHelper.ValidationResult(false, &quot;announcements(com.workmate.app.core.database.AnnouncementEntity).\n&quot;</span>
+                  + &quot; Expected:\n&quot; + _infoAnnouncements + &quot;\n&quot;
+                  + &quot; Found:\n&quot; + _existingAnnouncements);
+        }
+<span class="fc" id="L195">        final HashMap&lt;String, TableInfo.Column&gt; _columnsRegularizations = new HashMap&lt;String, TableInfo.Column&gt;(12);</span>
+<span class="fc" id="L196">        _columnsRegularizations.put(&quot;id&quot;, new TableInfo.Column(&quot;id&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L197">        _columnsRegularizations.put(&quot;employeeId&quot;, new TableInfo.Column(&quot;employeeId&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L198">        _columnsRegularizations.put(&quot;employeeName&quot;, new TableInfo.Column(&quot;employeeName&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L199">        _columnsRegularizations.put(&quot;date&quot;, new TableInfo.Column(&quot;date&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L200">        _columnsRegularizations.put(&quot;checkIn&quot;, new TableInfo.Column(&quot;checkIn&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L201">        _columnsRegularizations.put(&quot;checkOut&quot;, new TableInfo.Column(&quot;checkOut&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L202">        _columnsRegularizations.put(&quot;reason&quot;, new TableInfo.Column(&quot;reason&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L203">        _columnsRegularizations.put(&quot;status&quot;, new TableInfo.Column(&quot;status&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L204">        _columnsRegularizations.put(&quot;managerComment&quot;, new TableInfo.Column(&quot;managerComment&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L205">        _columnsRegularizations.put(&quot;appliedAt&quot;, new TableInfo.Column(&quot;appliedAt&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L206">        _columnsRegularizations.put(&quot;pendingAction&quot;, new TableInfo.Column(&quot;pendingAction&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L207">        _columnsRegularizations.put(&quot;syncError&quot;, new TableInfo.Column(&quot;syncError&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L208">        final HashSet&lt;TableInfo.ForeignKey&gt; _foreignKeysRegularizations = new HashSet&lt;TableInfo.ForeignKey&gt;(0);</span>
+<span class="fc" id="L209">        final HashSet&lt;TableInfo.Index&gt; _indicesRegularizations = new HashSet&lt;TableInfo.Index&gt;(1);</span>
+<span class="fc" id="L210">        _indicesRegularizations.add(new TableInfo.Index(&quot;index_regularizations_employeeId&quot;, false, Arrays.asList(&quot;employeeId&quot;), Arrays.asList(&quot;ASC&quot;)));</span>
+<span class="fc" id="L211">        final TableInfo _infoRegularizations = new TableInfo(&quot;regularizations&quot;, _columnsRegularizations, _foreignKeysRegularizations, _indicesRegularizations);</span>
+<span class="fc" id="L212">        final TableInfo _existingRegularizations = TableInfo.read(db, &quot;regularizations&quot;);</span>
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">        if (!_infoRegularizations.equals(_existingRegularizations)) {</span>
+<span class="nc" id="L214">          return new RoomOpenHelper.ValidationResult(false, &quot;regularizations(com.workmate.app.core.database.RegularizationEntity).\n&quot;</span>
+                  + &quot; Expected:\n&quot; + _infoRegularizations + &quot;\n&quot;
+                  + &quot; Found:\n&quot; + _existingRegularizations);
+        }
+<span class="fc" id="L218">        final HashMap&lt;String, TableInfo.Column&gt; _columnsExpenses = new HashMap&lt;String, TableInfo.Column&gt;(14);</span>
+<span class="fc" id="L219">        _columnsExpenses.put(&quot;id&quot;, new TableInfo.Column(&quot;id&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L220">        _columnsExpenses.put(&quot;employeeId&quot;, new TableInfo.Column(&quot;employeeId&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L221">        _columnsExpenses.put(&quot;employeeName&quot;, new TableInfo.Column(&quot;employeeName&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L222">        _columnsExpenses.put(&quot;category&quot;, new TableInfo.Column(&quot;category&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L223">        _columnsExpenses.put(&quot;amountPaise&quot;, new TableInfo.Column(&quot;amountPaise&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L224">        _columnsExpenses.put(&quot;date&quot;, new TableInfo.Column(&quot;date&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L225">        _columnsExpenses.put(&quot;description&quot;, new TableInfo.Column(&quot;description&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L226">        _columnsExpenses.put(&quot;hasReceipt&quot;, new TableInfo.Column(&quot;hasReceipt&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L227">        _columnsExpenses.put(&quot;localReceiptPath&quot;, new TableInfo.Column(&quot;localReceiptPath&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L228">        _columnsExpenses.put(&quot;status&quot;, new TableInfo.Column(&quot;status&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L229">        _columnsExpenses.put(&quot;managerComment&quot;, new TableInfo.Column(&quot;managerComment&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L230">        _columnsExpenses.put(&quot;appliedAt&quot;, new TableInfo.Column(&quot;appliedAt&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L231">        _columnsExpenses.put(&quot;pendingAction&quot;, new TableInfo.Column(&quot;pendingAction&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L232">        _columnsExpenses.put(&quot;syncError&quot;, new TableInfo.Column(&quot;syncError&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L233">        final HashSet&lt;TableInfo.ForeignKey&gt; _foreignKeysExpenses = new HashSet&lt;TableInfo.ForeignKey&gt;(0);</span>
+<span class="fc" id="L234">        final HashSet&lt;TableInfo.Index&gt; _indicesExpenses = new HashSet&lt;TableInfo.Index&gt;(1);</span>
+<span class="fc" id="L235">        _indicesExpenses.add(new TableInfo.Index(&quot;index_expenses_employeeId&quot;, false, Arrays.asList(&quot;employeeId&quot;), Arrays.asList(&quot;ASC&quot;)));</span>
+<span class="fc" id="L236">        final TableInfo _infoExpenses = new TableInfo(&quot;expenses&quot;, _columnsExpenses, _foreignKeysExpenses, _indicesExpenses);</span>
+<span class="fc" id="L237">        final TableInfo _existingExpenses = TableInfo.read(db, &quot;expenses&quot;);</span>
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">        if (!_infoExpenses.equals(_existingExpenses)) {</span>
+<span class="nc" id="L239">          return new RoomOpenHelper.ValidationResult(false, &quot;expenses(com.workmate.app.core.database.ExpenseEntity).\n&quot;</span>
+                  + &quot; Expected:\n&quot; + _infoExpenses + &quot;\n&quot;
+                  + &quot; Found:\n&quot; + _existingExpenses);
+        }
+<span class="fc" id="L243">        final HashMap&lt;String, TableInfo.Column&gt; _columnsPeople = new HashMap&lt;String, TableInfo.Column&gt;(8);</span>
+<span class="fc" id="L244">        _columnsPeople.put(&quot;id&quot;, new TableInfo.Column(&quot;id&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L245">        _columnsPeople.put(&quot;name&quot;, new TableInfo.Column(&quot;name&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L246">        _columnsPeople.put(&quot;designation&quot;, new TableInfo.Column(&quot;designation&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L247">        _columnsPeople.put(&quot;department&quot;, new TableInfo.Column(&quot;department&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L248">        _columnsPeople.put(&quot;email&quot;, new TableInfo.Column(&quot;email&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L249">        _columnsPeople.put(&quot;phone&quot;, new TableInfo.Column(&quot;phone&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L250">        _columnsPeople.put(&quot;location&quot;, new TableInfo.Column(&quot;location&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L251">        _columnsPeople.put(&quot;managerName&quot;, new TableInfo.Column(&quot;managerName&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY));</span>
+<span class="fc" id="L252">        final HashSet&lt;TableInfo.ForeignKey&gt; _foreignKeysPeople = new HashSet&lt;TableInfo.ForeignKey&gt;(0);</span>
+<span class="fc" id="L253">        final HashSet&lt;TableInfo.Index&gt; _indicesPeople = new HashSet&lt;TableInfo.Index&gt;(0);</span>
+<span class="fc" id="L254">        final TableInfo _infoPeople = new TableInfo(&quot;people&quot;, _columnsPeople, _foreignKeysPeople, _indicesPeople);</span>
+<span class="fc" id="L255">        final TableInfo _existingPeople = TableInfo.read(db, &quot;people&quot;);</span>
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">        if (!_infoPeople.equals(_existingPeople)) {</span>
+<span class="nc" id="L257">          return new RoomOpenHelper.ValidationResult(false, &quot;people(com.workmate.app.core.database.PersonEntity).\n&quot;</span>
+                  + &quot; Expected:\n&quot; + _infoPeople + &quot;\n&quot;
+                  + &quot; Found:\n&quot; + _existingPeople);
+        }
+<span class="fc" id="L261">        return new RoomOpenHelper.ValidationResult(true, null);</span>
+      }
+    }, &quot;ff07959c5418259923c5f3979a2112c6&quot;, &quot;e9c6d43524bf22b709a191cc74d3d2c4&quot;);
+<span class="fc" id="L264">    final SupportSQLiteOpenHelper.Configuration _sqliteConfig = SupportSQLiteOpenHelper.Configuration.builder(config.context).name(config.name).callback(_openCallback).build();</span>
+<span class="fc" id="L265">    final SupportSQLiteOpenHelper _helper = config.sqliteOpenHelperFactory.create(_sqliteConfig);</span>
+<span class="fc" id="L266">    return _helper;</span>
+  }
+
+  @Override
+  @NonNull
+  protected InvalidationTracker createInvalidationTracker() {
+<span class="fc" id="L272">    final HashMap&lt;String, String&gt; _shadowTablesMap = new HashMap&lt;String, String&gt;(0);</span>
+<span class="fc" id="L273">    final HashMap&lt;String, Set&lt;String&gt;&gt; _viewTables = new HashMap&lt;String, Set&lt;String&gt;&gt;(0);</span>
+<span class="fc" id="L274">    return new InvalidationTracker(this, _shadowTablesMap, _viewTables, &quot;attendance&quot;,&quot;leave_requests&quot;,&quot;leave_balances&quot;,&quot;announcements&quot;,&quot;regularizations&quot;,&quot;expenses&quot;,&quot;people&quot;);</span>
+  }
+
+  @Override
+  public void clearAllTables() {
+<span class="fc" id="L279">    super.assertNotMainThread();</span>
+<span class="fc" id="L280">    final SupportSQLiteDatabase _db = super.getOpenHelper().getWritableDatabase();</span>
+    try {
+<span class="fc" id="L282">      super.beginTransaction();</span>
+<span class="fc" id="L283">      _db.execSQL(&quot;DELETE FROM `attendance`&quot;);</span>
+<span class="fc" id="L284">      _db.execSQL(&quot;DELETE FROM `leave_requests`&quot;);</span>
+<span class="fc" id="L285">      _db.execSQL(&quot;DELETE FROM `leave_balances`&quot;);</span>
+<span class="fc" id="L286">      _db.execSQL(&quot;DELETE FROM `announcements`&quot;);</span>
+<span class="fc" id="L287">      _db.execSQL(&quot;DELETE FROM `regularizations`&quot;);</span>
+<span class="fc" id="L288">      _db.execSQL(&quot;DELETE FROM `expenses`&quot;);</span>
+<span class="fc" id="L289">      _db.execSQL(&quot;DELETE FROM `people`&quot;);</span>
+<span class="fc" id="L290">      super.setTransactionSuccessful();</span>
+    } finally {
+<span class="fc" id="L292">      super.endTransaction();</span>
+<span class="fc" id="L293">      _db.query(&quot;PRAGMA wal_checkpoint(FULL)&quot;).close();</span>
+<span class="pc bpc" id="L294" title="1 of 2 branches missed.">      if (!_db.inTransaction()) {</span>
+<span class="fc" id="L295">        _db.execSQL(&quot;VACUUM&quot;);</span>
+      }
+    }
+<span class="fc" id="L298">  }</span>
+
+  @Override
+  @NonNull
+  protected Map&lt;Class&lt;?&gt;, List&lt;Class&lt;?&gt;&gt;&gt; getRequiredTypeConverters() {
+<span class="fc" id="L303">    final HashMap&lt;Class&lt;?&gt;, List&lt;Class&lt;?&gt;&gt;&gt; _typeConvertersMap = new HashMap&lt;Class&lt;?&gt;, List&lt;Class&lt;?&gt;&gt;&gt;();</span>
+<span class="fc" id="L304">    _typeConvertersMap.put(AttendanceDao.class, AttendanceDao_Impl.getRequiredConverters());</span>
+<span class="fc" id="L305">    _typeConvertersMap.put(LeaveDao.class, LeaveDao_Impl.getRequiredConverters());</span>
+<span class="fc" id="L306">    _typeConvertersMap.put(BalanceDao.class, BalanceDao_Impl.getRequiredConverters());</span>
+<span class="fc" id="L307">    _typeConvertersMap.put(AnnouncementDao.class, AnnouncementDao_Impl.getRequiredConverters());</span>
+<span class="fc" id="L308">    _typeConvertersMap.put(RegularizationDao.class, RegularizationDao_Impl.getRequiredConverters());</span>
+<span class="fc" id="L309">    _typeConvertersMap.put(ExpenseDao.class, ExpenseDao_Impl.getRequiredConverters());</span>
+<span class="fc" id="L310">    _typeConvertersMap.put(PersonDao.class, PersonDao_Impl.getRequiredConverters());</span>
+<span class="fc" id="L311">    return _typeConvertersMap;</span>
+  }
+
+  @Override
+  @NonNull
+  public Set&lt;Class&lt;? extends AutoMigrationSpec&gt;&gt; getRequiredAutoMigrationSpecs() {
+<span class="fc" id="L317">    final HashSet&lt;Class&lt;? extends AutoMigrationSpec&gt;&gt; _autoMigrationSpecsSet = new HashSet&lt;Class&lt;? extends AutoMigrationSpec&gt;&gt;();</span>
+<span class="fc" id="L318">    return _autoMigrationSpecsSet;</span>
+  }
+
+  @Override
+  @NonNull
+  public List&lt;Migration&gt; getAutoMigrations(
+      @NonNull final Map&lt;Class&lt;? extends AutoMigrationSpec&gt;, AutoMigrationSpec&gt; autoMigrationSpecs) {
+<span class="fc" id="L325">    final List&lt;Migration&gt; _autoMigrations = new ArrayList&lt;Migration&gt;();</span>
+<span class="fc" id="L326">    return _autoMigrations;</span>
+  }
+
+  @Override
+  public AttendanceDao attendanceDao() {
+<span class="fc bfc" id="L331" title="All 2 branches covered.">    if (_attendanceDao != null) {</span>
+<span class="fc" id="L332">      return _attendanceDao;</span>
+    } else {
+<span class="fc" id="L334">      synchronized(this) {</span>
+<span class="pc bpc" id="L335" title="1 of 2 branches missed.">        if(_attendanceDao == null) {</span>
+<span class="fc" id="L336">          _attendanceDao = new AttendanceDao_Impl(this);</span>
+        }
+<span class="fc" id="L338">        return _attendanceDao;</span>
+      }
+    }
+  }
+
+  @Override
+  public LeaveDao leaveDao() {
+<span class="fc bfc" id="L345" title="All 2 branches covered.">    if (_leaveDao != null) {</span>
+<span class="fc" id="L346">      return _leaveDao;</span>
+    } else {
+<span class="fc" id="L348">      synchronized(this) {</span>
+<span class="pc bpc" id="L349" title="1 of 2 branches missed.">        if(_leaveDao == null) {</span>
+<span class="fc" id="L350">          _leaveDao = new LeaveDao_Impl(this);</span>
+        }
+<span class="fc" id="L352">        return _leaveDao;</span>
+      }
+    }
+  }
+
+  @Override
+  public BalanceDao balanceDao() {
+<span class="pc bpc" id="L359" title="1 of 2 branches missed.">    if (_balanceDao != null) {</span>
+<span class="nc" id="L360">      return _balanceDao;</span>
+    } else {
+<span class="fc" id="L362">      synchronized(this) {</span>
+<span class="pc bpc" id="L363" title="1 of 2 branches missed.">        if(_balanceDao == null) {</span>
+<span class="fc" id="L364">          _balanceDao = new BalanceDao_Impl(this);</span>
+        }
+<span class="fc" id="L366">        return _balanceDao;</span>
+      }
+    }
+  }
+
+  @Override
+  public AnnouncementDao announcementDao() {
+<span class="pc bpc" id="L373" title="1 of 2 branches missed.">    if (_announcementDao != null) {</span>
+<span class="nc" id="L374">      return _announcementDao;</span>
+    } else {
+<span class="fc" id="L376">      synchronized(this) {</span>
+<span class="pc bpc" id="L377" title="1 of 2 branches missed.">        if(_announcementDao == null) {</span>
+<span class="fc" id="L378">          _announcementDao = new AnnouncementDao_Impl(this);</span>
+        }
+<span class="fc" id="L380">        return _announcementDao;</span>
+      }
+    }
+  }
+
+  @Override
+  public RegularizationDao regularizationDao() {
+<span class="pc bpc" id="L387" title="1 of 2 branches missed.">    if (_regularizationDao != null) {</span>
+<span class="nc" id="L388">      return _regularizationDao;</span>
+    } else {
+<span class="fc" id="L390">      synchronized(this) {</span>
+<span class="pc bpc" id="L391" title="1 of 2 branches missed.">        if(_regularizationDao == null) {</span>
+<span class="fc" id="L392">          _regularizationDao = new RegularizationDao_Impl(this);</span>
+        }
+<span class="fc" id="L394">        return _regularizationDao;</span>
+      }
+    }
+  }
+
+  @Override
+  public ExpenseDao expenseDao() {
+<span class="pc bpc" id="L401" title="1 of 2 branches missed.">    if (_expenseDao != null) {</span>
+<span class="nc" id="L402">      return _expenseDao;</span>
+    } else {
+<span class="fc" id="L404">      synchronized(this) {</span>
+<span class="pc bpc" id="L405" title="1 of 2 branches missed.">        if(_expenseDao == null) {</span>
+<span class="fc" id="L406">          _expenseDao = new ExpenseDao_Impl(this);</span>
+        }
+<span class="fc" id="L408">        return _expenseDao;</span>
+      }
+    }
+  }
+
+  @Override
+  public PersonDao personDao() {
+<span class="pc bpc" id="L415" title="1 of 2 branches missed.">    if (_personDao != null) {</span>
+<span class="nc" id="L416">      return _personDao;</span>
+    } else {
+<span class="fc" id="L418">      synchronized(this) {</span>
+<span class="pc bpc" id="L419" title="1 of 2 branches missed.">        if(_personDao == null) {</span>
+<span class="fc" id="L420">          _personDao = new PersonDao_Impl(this);</span>
+        }
+<span class="fc" id="L422">        return _personDao;</span>
+      }
+    }
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

@@ -1,0 +1,599 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExpenseDao_Impl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.database</a> &gt; <span class="el_source">ExpenseDao_Impl.java</span></div><h1>ExpenseDao_Impl.java</h1><pre class="source lang-java linenums">package com.workmate.app.core.database;
+
+import android.database.Cursor;
+import android.os.CancellationSignal;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.room.CoroutinesRoom;
+import androidx.room.EntityDeletionOrUpdateAdapter;
+import androidx.room.EntityInsertionAdapter;
+import androidx.room.EntityUpsertionAdapter;
+import androidx.room.RoomDatabase;
+import androidx.room.RoomDatabaseKt;
+import androidx.room.RoomSQLiteQuery;
+import androidx.room.SharedSQLiteStatement;
+import androidx.room.util.CursorUtil;
+import androidx.room.util.DBUtil;
+import androidx.room.util.StringUtil;
+import androidx.sqlite.db.SupportSQLiteStatement;
+import java.lang.Class;
+import java.lang.Exception;
+import java.lang.Integer;
+import java.lang.Object;
+import java.lang.Override;
+import java.lang.String;
+import java.lang.StringBuilder;
+import java.lang.SuppressWarnings;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import javax.annotation.processing.Generated;
+import kotlin.Pair;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlinx.coroutines.flow.Flow;
+
+@Generated(&quot;androidx.room.RoomProcessor&quot;)
+@SuppressWarnings({&quot;unchecked&quot;, &quot;deprecation&quot;})
+public final class ExpenseDao_Impl implements ExpenseDao {
+  private final RoomDatabase __db;
+
+  private final SharedSQLiteStatement __preparedStmtOfDelete;
+
+  private final EntityUpsertionAdapter&lt;ExpenseEntity&gt; __upsertionAdapterOfExpenseEntity;
+
+<span class="fc" id="L46">  public ExpenseDao_Impl(@NonNull final RoomDatabase __db) {</span>
+<span class="fc" id="L47">    this.__db = __db;</span>
+<span class="fc" id="L48">    this.__preparedStmtOfDelete = new SharedSQLiteStatement(__db) {</span>
+      @Override
+      @NonNull
+      public String createQuery() {
+<span class="nc" id="L52">        final String _query = &quot;DELETE FROM expenses WHERE id = ?&quot;;</span>
+<span class="nc" id="L53">        return _query;</span>
+      }
+    };
+<span class="fc" id="L56">    this.__upsertionAdapterOfExpenseEntity = new EntityUpsertionAdapter&lt;ExpenseEntity&gt;(new EntityInsertionAdapter&lt;ExpenseEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L60">        return &quot;INSERT INTO `expenses` (`id`,`employeeId`,`employeeName`,`category`,`amountPaise`,`date`,`description`,`hasReceipt`,`localReceiptPath`,`status`,`managerComment`,`appliedAt`,`pendingAction`,`syncError`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final ExpenseEntity entity) {
+<span class="fc" id="L66">        statement.bindString(1, entity.getId());</span>
+<span class="fc" id="L67">        statement.bindString(2, entity.getEmployeeId());</span>
+<span class="fc" id="L68">        statement.bindString(3, entity.getEmployeeName());</span>
+<span class="fc" id="L69">        statement.bindString(4, entity.getCategory());</span>
+<span class="fc" id="L70">        statement.bindLong(5, entity.getAmountPaise());</span>
+<span class="fc" id="L71">        statement.bindString(6, entity.getDate());</span>
+<span class="fc" id="L72">        statement.bindString(7, entity.getDescription());</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        final int _tmp = entity.getHasReceipt() ? 1 : 0;</span>
+<span class="fc" id="L74">        statement.bindLong(8, _tmp);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (entity.getLocalReceiptPath() == null) {</span>
+<span class="fc" id="L76">          statement.bindNull(9);</span>
+        } else {
+<span class="fc" id="L78">          statement.bindString(9, entity.getLocalReceiptPath());</span>
+        }
+<span class="fc" id="L80">        statement.bindString(10, entity.getStatus());</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (entity.getManagerComment() == null) {</span>
+<span class="fc" id="L82">          statement.bindNull(11);</span>
+        } else {
+<span class="fc" id="L84">          statement.bindString(11, entity.getManagerComment());</span>
+        }
+<span class="fc" id="L86">        statement.bindLong(12, entity.getAppliedAt());</span>
+<span class="fc" id="L87">        statement.bindString(13, entity.getPendingAction());</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (entity.getSyncError() == null) {</span>
+<span class="fc" id="L89">          statement.bindNull(14);</span>
+        } else {
+<span class="nc" id="L91">          statement.bindString(14, entity.getSyncError());</span>
+        }
+<span class="fc" id="L93">      }</span>
+<span class="fc" id="L94">    }, new EntityDeletionOrUpdateAdapter&lt;ExpenseEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L98">        return &quot;UPDATE `expenses` SET `id` = ?,`employeeId` = ?,`employeeName` = ?,`category` = ?,`amountPaise` = ?,`date` = ?,`description` = ?,`hasReceipt` = ?,`localReceiptPath` = ?,`status` = ?,`managerComment` = ?,`appliedAt` = ?,`pendingAction` = ?,`syncError` = ? WHERE `id` = ?&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final ExpenseEntity entity) {
+<span class="fc" id="L104">        statement.bindString(1, entity.getId());</span>
+<span class="fc" id="L105">        statement.bindString(2, entity.getEmployeeId());</span>
+<span class="fc" id="L106">        statement.bindString(3, entity.getEmployeeName());</span>
+<span class="fc" id="L107">        statement.bindString(4, entity.getCategory());</span>
+<span class="fc" id="L108">        statement.bindLong(5, entity.getAmountPaise());</span>
+<span class="fc" id="L109">        statement.bindString(6, entity.getDate());</span>
+<span class="fc" id="L110">        statement.bindString(7, entity.getDescription());</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        final int _tmp = entity.getHasReceipt() ? 1 : 0;</span>
+<span class="fc" id="L112">        statement.bindLong(8, _tmp);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (entity.getLocalReceiptPath() == null) {</span>
+<span class="fc" id="L114">          statement.bindNull(9);</span>
+        } else {
+<span class="fc" id="L116">          statement.bindString(9, entity.getLocalReceiptPath());</span>
+        }
+<span class="fc" id="L118">        statement.bindString(10, entity.getStatus());</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (entity.getManagerComment() == null) {</span>
+<span class="fc" id="L120">          statement.bindNull(11);</span>
+        } else {
+<span class="fc" id="L122">          statement.bindString(11, entity.getManagerComment());</span>
+        }
+<span class="fc" id="L124">        statement.bindLong(12, entity.getAppliedAt());</span>
+<span class="fc" id="L125">        statement.bindString(13, entity.getPendingAction());</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (entity.getSyncError() == null) {</span>
+<span class="fc" id="L127">          statement.bindNull(14);</span>
+        } else {
+<span class="nc" id="L129">          statement.bindString(14, entity.getSyncError());</span>
+        }
+<span class="fc" id="L131">        statement.bindString(15, entity.getId());</span>
+<span class="fc" id="L132">      }</span>
+    });
+<span class="fc" id="L134">  }</span>
+
+  @Override
+  public Object mergeFromServer(final String userId, final List&lt;ExpenseEntity&gt; server,
+      final Continuation&lt;? super List&lt;Pair&lt;ExpenseEntity, ExpenseEntity&gt;&gt;&gt; $completion) {
+<span class="fc" id="L139">    return RoomDatabaseKt.withTransaction(__db, (__cont) -&gt; ExpenseDao.DefaultImpls.mergeFromServer(ExpenseDao_Impl.this, userId, server, __cont), $completion);</span>
+  }
+
+  @Override
+  public Object delete(final String id, final Continuation&lt;? super Unit&gt; $completion) {
+<span class="nc" id="L144">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="nc" id="L148">        final SupportSQLiteStatement _stmt = __preparedStmtOfDelete.acquire();</span>
+<span class="nc" id="L149">        int _argIndex = 1;</span>
+<span class="nc" id="L150">        _stmt.bindString(_argIndex, id);</span>
+        try {
+<span class="nc" id="L152">          __db.beginTransaction();</span>
+          try {
+<span class="nc" id="L154">            _stmt.executeUpdateDelete();</span>
+<span class="nc" id="L155">            __db.setTransactionSuccessful();</span>
+<span class="nc" id="L156">            return Unit.INSTANCE;</span>
+          } finally {
+<span class="nc" id="L158">            __db.endTransaction();</span>
+          }
+        } finally {
+<span class="nc" id="L161">          __preparedStmtOfDelete.release(_stmt);</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object upsert(final ExpenseEntity e, final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L169">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L173">        __db.beginTransaction();</span>
+        try {
+<span class="fc" id="L175">          __upsertionAdapterOfExpenseEntity.upsert(e);</span>
+<span class="fc" id="L176">          __db.setTransactionSuccessful();</span>
+<span class="fc" id="L177">          return Unit.INSTANCE;</span>
+        } finally {
+<span class="fc" id="L179">          __db.endTransaction();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;List&lt;ExpenseEntity&gt;&gt; observeMine(final String userId) {
+<span class="fc" id="L187">    final String _sql = &quot;SELECT * FROM expenses WHERE employeeId = ? ORDER BY date DESC, appliedAt DESC&quot;;</span>
+<span class="fc" id="L188">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L189">    int _argIndex = 1;</span>
+<span class="fc" id="L190">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L191">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;expenses&quot;}, new Callable&lt;List&lt;ExpenseEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;ExpenseEntity&gt; call() throws Exception {
+<span class="fc" id="L195">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L197">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L198">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L199">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L200">          final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;category&quot;);</span>
+<span class="fc" id="L201">          final int _cursorIndexOfAmountPaise = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;amountPaise&quot;);</span>
+<span class="fc" id="L202">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L203">          final int _cursorIndexOfDescription = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;description&quot;);</span>
+<span class="fc" id="L204">          final int _cursorIndexOfHasReceipt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;hasReceipt&quot;);</span>
+<span class="fc" id="L205">          final int _cursorIndexOfLocalReceiptPath = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;localReceiptPath&quot;);</span>
+<span class="fc" id="L206">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L207">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L208">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L209">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L210">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+<span class="fc" id="L211">          final List&lt;ExpenseEntity&gt; _result = new ArrayList&lt;ExpenseEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final ExpenseEntity _item;
+            final String _tmpId;
+<span class="fc" id="L215">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L217">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L219">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpCategory;
+<span class="fc" id="L221">            _tmpCategory = _cursor.getString(_cursorIndexOfCategory);</span>
+            final long _tmpAmountPaise;
+<span class="fc" id="L223">            _tmpAmountPaise = _cursor.getLong(_cursorIndexOfAmountPaise);</span>
+            final String _tmpDate;
+<span class="fc" id="L225">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpDescription;
+<span class="fc" id="L227">            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);</span>
+            final boolean _tmpHasReceipt;
+            final int _tmp;
+<span class="fc" id="L230">            _tmp = _cursor.getInt(_cursorIndexOfHasReceipt);</span>
+<span class="pc bpc" id="L231" title="1 of 2 branches missed.">            _tmpHasReceipt = _tmp != 0;</span>
+            final String _tmpLocalReceiptPath;
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfLocalReceiptPath)) {</span>
+<span class="fc" id="L234">              _tmpLocalReceiptPath = null;</span>
+            } else {
+<span class="nc" id="L236">              _tmpLocalReceiptPath = _cursor.getString(_cursorIndexOfLocalReceiptPath);</span>
+            }
+            final String _tmpStatus;
+<span class="fc" id="L239">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L241" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L242">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L244">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L247">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L249">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L251" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L252">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L254">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L256">            _item = new ExpenseEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpCategory,_tmpAmountPaise,_tmpDate,_tmpDescription,_tmpHasReceipt,_tmpLocalReceiptPath,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L257">            _result.add(_item);</span>
+<span class="fc" id="L258">          }</span>
+<span class="fc" id="L259">          return _result;</span>
+        } finally {
+<span class="fc" id="L261">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L267">        _statement.release();</span>
+<span class="fc" id="L268">      }</span>
+    });
+  }
+
+  @Override
+  public Object mine(final String userId,
+      final Continuation&lt;? super List&lt;ExpenseEntity&gt;&gt; $completion) {
+<span class="fc" id="L275">    final String _sql = &quot;SELECT * FROM expenses WHERE employeeId = ?&quot;;</span>
+<span class="fc" id="L276">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L277">    int _argIndex = 1;</span>
+<span class="fc" id="L278">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L279">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L280">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;List&lt;ExpenseEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;ExpenseEntity&gt; call() throws Exception {
+<span class="fc" id="L284">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L286">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L287">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L288">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L289">          final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;category&quot;);</span>
+<span class="fc" id="L290">          final int _cursorIndexOfAmountPaise = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;amountPaise&quot;);</span>
+<span class="fc" id="L291">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L292">          final int _cursorIndexOfDescription = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;description&quot;);</span>
+<span class="fc" id="L293">          final int _cursorIndexOfHasReceipt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;hasReceipt&quot;);</span>
+<span class="fc" id="L294">          final int _cursorIndexOfLocalReceiptPath = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;localReceiptPath&quot;);</span>
+<span class="fc" id="L295">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L296">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L297">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L298">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L299">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+<span class="fc" id="L300">          final List&lt;ExpenseEntity&gt; _result = new ArrayList&lt;ExpenseEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final ExpenseEntity _item;
+            final String _tmpId;
+<span class="fc" id="L304">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L306">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L308">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpCategory;
+<span class="fc" id="L310">            _tmpCategory = _cursor.getString(_cursorIndexOfCategory);</span>
+            final long _tmpAmountPaise;
+<span class="fc" id="L312">            _tmpAmountPaise = _cursor.getLong(_cursorIndexOfAmountPaise);</span>
+            final String _tmpDate;
+<span class="fc" id="L314">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpDescription;
+<span class="fc" id="L316">            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);</span>
+            final boolean _tmpHasReceipt;
+            final int _tmp;
+<span class="fc" id="L319">            _tmp = _cursor.getInt(_cursorIndexOfHasReceipt);</span>
+<span class="pc bpc" id="L320" title="1 of 2 branches missed.">            _tmpHasReceipt = _tmp != 0;</span>
+            final String _tmpLocalReceiptPath;
+<span class="fc bfc" id="L322" title="All 2 branches covered.">            if (_cursor.isNull(_cursorIndexOfLocalReceiptPath)) {</span>
+<span class="fc" id="L323">              _tmpLocalReceiptPath = null;</span>
+            } else {
+<span class="fc" id="L325">              _tmpLocalReceiptPath = _cursor.getString(_cursorIndexOfLocalReceiptPath);</span>
+            }
+            final String _tmpStatus;
+<span class="fc" id="L328">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L330" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L331">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L333">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L336">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L338">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L340" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L341">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L343">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L345">            _item = new ExpenseEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpCategory,_tmpAmountPaise,_tmpDate,_tmpDescription,_tmpHasReceipt,_tmpLocalReceiptPath,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L346">            _result.add(_item);</span>
+<span class="fc" id="L347">          }</span>
+<span class="fc" id="L348">          return _result;</span>
+        } finally {
+<span class="fc" id="L350">          _cursor.close();</span>
+<span class="fc" id="L351">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object byId(final String id, final Continuation&lt;? super ExpenseEntity&gt; $completion) {
+<span class="fc" id="L359">    final String _sql = &quot;SELECT * FROM expenses WHERE id = ?&quot;;</span>
+<span class="fc" id="L360">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L361">    int _argIndex = 1;</span>
+<span class="fc" id="L362">    _statement.bindString(_argIndex, id);</span>
+<span class="fc" id="L363">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L364">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;ExpenseEntity&gt;() {</span>
+      @Override
+      @Nullable
+      public ExpenseEntity call() throws Exception {
+<span class="fc" id="L368">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L370">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L371">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L372">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L373">          final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;category&quot;);</span>
+<span class="fc" id="L374">          final int _cursorIndexOfAmountPaise = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;amountPaise&quot;);</span>
+<span class="fc" id="L375">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L376">          final int _cursorIndexOfDescription = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;description&quot;);</span>
+<span class="fc" id="L377">          final int _cursorIndexOfHasReceipt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;hasReceipt&quot;);</span>
+<span class="fc" id="L378">          final int _cursorIndexOfLocalReceiptPath = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;localReceiptPath&quot;);</span>
+<span class="fc" id="L379">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L380">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L381">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L382">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L383">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+          final ExpenseEntity _result;
+<span class="pc bpc" id="L385" title="1 of 2 branches missed.">          if (_cursor.moveToFirst()) {</span>
+            final String _tmpId;
+<span class="fc" id="L387">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L389">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L391">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpCategory;
+<span class="fc" id="L393">            _tmpCategory = _cursor.getString(_cursorIndexOfCategory);</span>
+            final long _tmpAmountPaise;
+<span class="fc" id="L395">            _tmpAmountPaise = _cursor.getLong(_cursorIndexOfAmountPaise);</span>
+            final String _tmpDate;
+<span class="fc" id="L397">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpDescription;
+<span class="fc" id="L399">            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);</span>
+            final boolean _tmpHasReceipt;
+            final int _tmp;
+<span class="fc" id="L402">            _tmp = _cursor.getInt(_cursorIndexOfHasReceipt);</span>
+<span class="pc bpc" id="L403" title="1 of 2 branches missed.">            _tmpHasReceipt = _tmp != 0;</span>
+            final String _tmpLocalReceiptPath;
+<span class="pc bpc" id="L405" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfLocalReceiptPath)) {</span>
+<span class="nc" id="L406">              _tmpLocalReceiptPath = null;</span>
+            } else {
+<span class="fc" id="L408">              _tmpLocalReceiptPath = _cursor.getString(_cursorIndexOfLocalReceiptPath);</span>
+            }
+            final String _tmpStatus;
+<span class="fc" id="L411">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L413" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L414">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L416">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L419">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L421">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L423" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L424">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L426">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L428">            _result = new ExpenseEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpCategory,_tmpAmountPaise,_tmpDate,_tmpDescription,_tmpHasReceipt,_tmpLocalReceiptPath,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L429">          } else {</span>
+<span class="nc" id="L430">            _result = null;</span>
+          }
+<span class="fc" id="L432">          return _result;</span>
+        } finally {
+<span class="fc" id="L434">          _cursor.close();</span>
+<span class="fc" id="L435">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object outbox(final String userId,
+      final Continuation&lt;? super List&lt;ExpenseEntity&gt;&gt; $completion) {
+<span class="fc" id="L444">    final String _sql = &quot;SELECT * FROM expenses WHERE employeeId = ? AND pendingAction != 'NONE' AND syncError IS NULL&quot;;</span>
+<span class="fc" id="L445">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L446">    int _argIndex = 1;</span>
+<span class="fc" id="L447">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L448">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L449">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;List&lt;ExpenseEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;ExpenseEntity&gt; call() throws Exception {
+<span class="fc" id="L453">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L455">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L456">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L457">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L458">          final int _cursorIndexOfCategory = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;category&quot;);</span>
+<span class="fc" id="L459">          final int _cursorIndexOfAmountPaise = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;amountPaise&quot;);</span>
+<span class="fc" id="L460">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L461">          final int _cursorIndexOfDescription = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;description&quot;);</span>
+<span class="fc" id="L462">          final int _cursorIndexOfHasReceipt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;hasReceipt&quot;);</span>
+<span class="fc" id="L463">          final int _cursorIndexOfLocalReceiptPath = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;localReceiptPath&quot;);</span>
+<span class="fc" id="L464">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L465">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L466">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L467">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L468">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+<span class="fc" id="L469">          final List&lt;ExpenseEntity&gt; _result = new ArrayList&lt;ExpenseEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final ExpenseEntity _item;
+            final String _tmpId;
+<span class="fc" id="L473">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L475">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L477">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpCategory;
+<span class="fc" id="L479">            _tmpCategory = _cursor.getString(_cursorIndexOfCategory);</span>
+            final long _tmpAmountPaise;
+<span class="fc" id="L481">            _tmpAmountPaise = _cursor.getLong(_cursorIndexOfAmountPaise);</span>
+            final String _tmpDate;
+<span class="fc" id="L483">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpDescription;
+<span class="fc" id="L485">            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);</span>
+            final boolean _tmpHasReceipt;
+            final int _tmp;
+<span class="fc" id="L488">            _tmp = _cursor.getInt(_cursorIndexOfHasReceipt);</span>
+<span class="pc bpc" id="L489" title="1 of 2 branches missed.">            _tmpHasReceipt = _tmp != 0;</span>
+            final String _tmpLocalReceiptPath;
+<span class="pc bpc" id="L491" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfLocalReceiptPath)) {</span>
+<span class="nc" id="L492">              _tmpLocalReceiptPath = null;</span>
+            } else {
+<span class="fc" id="L494">              _tmpLocalReceiptPath = _cursor.getString(_cursorIndexOfLocalReceiptPath);</span>
+            }
+            final String _tmpStatus;
+<span class="fc" id="L497">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L499" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L500">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L502">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L505">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L507">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L509" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L510">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L512">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L514">            _item = new ExpenseEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpCategory,_tmpAmountPaise,_tmpDate,_tmpDescription,_tmpHasReceipt,_tmpLocalReceiptPath,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L515">            _result.add(_item);</span>
+<span class="fc" id="L516">          }</span>
+<span class="fc" id="L517">          return _result;</span>
+        } finally {
+<span class="fc" id="L519">          _cursor.close();</span>
+<span class="fc" id="L520">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;Integer&gt; observePendingCount(final String userId) {
+<span class="fc" id="L528">    final String _sql = &quot;SELECT COUNT(*) FROM expenses WHERE employeeId = ? AND pendingAction != 'NONE'&quot;;</span>
+<span class="fc" id="L529">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L530">    int _argIndex = 1;</span>
+<span class="fc" id="L531">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L532">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;expenses&quot;}, new Callable&lt;Integer&gt;() {</span>
+      @Override
+      @NonNull
+      public Integer call() throws Exception {
+<span class="fc" id="L536">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+          final Integer _result;
+<span class="pc bpc" id="L539" title="1 of 2 branches missed.">          if (_cursor.moveToFirst()) {</span>
+            final int _tmp;
+<span class="fc" id="L541">            _tmp = _cursor.getInt(0);</span>
+<span class="fc" id="L542">            _result = _tmp;</span>
+<span class="fc" id="L543">          } else {</span>
+<span class="nc" id="L544">            _result = 0;</span>
+          }
+<span class="fc" id="L546">          return _result;</span>
+        } finally {
+<span class="fc" id="L548">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L554">        _statement.release();</span>
+<span class="fc" id="L555">      }</span>
+    });
+  }
+
+  @Override
+  public Object deleteSyncedExcept(final String userId, final List&lt;String&gt; keep,
+      final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L562">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L566">        final StringBuilder _stringBuilder = StringUtil.newStringBuilder();</span>
+<span class="fc" id="L567">        _stringBuilder.append(&quot;DELETE FROM expenses WHERE employeeId = &quot;);</span>
+<span class="fc" id="L568">        _stringBuilder.append(&quot;?&quot;);</span>
+<span class="fc" id="L569">        _stringBuilder.append(&quot; AND pendingAction = 'NONE' AND id NOT IN (&quot;);</span>
+<span class="fc" id="L570">        final int _inputSize = keep.size();</span>
+<span class="fc" id="L571">        StringUtil.appendPlaceholders(_stringBuilder, _inputSize);</span>
+<span class="fc" id="L572">        _stringBuilder.append(&quot;)&quot;);</span>
+<span class="fc" id="L573">        final String _sql = _stringBuilder.toString();</span>
+<span class="fc" id="L574">        final SupportSQLiteStatement _stmt = __db.compileStatement(_sql);</span>
+<span class="fc" id="L575">        int _argIndex = 1;</span>
+<span class="fc" id="L576">        _stmt.bindString(_argIndex, userId);</span>
+<span class="fc" id="L577">        _argIndex = 2;</span>
+<span class="fc bfc" id="L578" title="All 2 branches covered.">        for (String _item : keep) {</span>
+<span class="fc" id="L579">          _stmt.bindString(_argIndex, _item);</span>
+<span class="fc" id="L580">          _argIndex++;</span>
+<span class="fc" id="L581">        }</span>
+<span class="fc" id="L582">        __db.beginTransaction();</span>
+        try {
+<span class="fc" id="L584">          _stmt.executeUpdateDelete();</span>
+<span class="fc" id="L585">          __db.setTransactionSuccessful();</span>
+<span class="fc" id="L586">          return Unit.INSTANCE;</span>
+        } finally {
+<span class="fc" id="L588">          __db.endTransaction();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @NonNull
+  public static List&lt;Class&lt;?&gt;&gt; getRequiredConverters() {
+<span class="fc" id="L596">    return Collections.emptyList();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

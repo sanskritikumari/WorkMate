@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Components.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.components</a> &gt; <span class="el_source">Components.kt</span></div><h1>Components.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.SyncState
+import com.workmate.app.ui.theme.LocalStatusColors
+
+@Composable
+fun SectionCard(
+    title: String?,
+<span class="fc bfc" id="L47" title="All 2 branches covered.">    modifier: Modifier = Modifier,</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">    action: (@Composable () -&gt; Unit)? = null,</span>
+    content: @Composable ColumnScope.() -&gt; Unit
+<span class="pc bpc" id="L50" title="9 of 30 branches missed.">) {</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">    Card(</span>
+<span class="fc" id="L52">        modifier = modifier.fillMaxWidth(),</span>
+<span class="fc" id="L53">        shape = RoundedCornerShape(20.dp),</span>
+<span class="fc" id="L54">        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)</span>
+<span class="fc" id="L55">    ) {</span>
+<span class="pc bpc" id="L56" title="2 of 6 branches missed.">        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="pc bpc" id="L57" title="1 of 4 branches missed.">            if (title != null || action != null) {</span>
+<span class="fc" id="L58">                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">                    if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">                    action?.invoke()</span>
+<span class="fc" id="L61">                }</span>
+            }
+<span class="fc" id="L63">            content()</span>
+<span class="pc" id="L64">        }</span>
+<span class="fc" id="L65">    }</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">}</span>
+
+/** A small rounded label with a coloured background. */
+@Composable
+<span class="pc bpc" id="L70" title="16 of 40 branches missed.">fun Pill(text: String, container: Color, content: Color, modifier: Modifier = Modifier, icon: ImageVector? = null) {</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">    Surface(color = container, contentColor = content, shape = RoundedCornerShape(50), modifier = modifier) {</span>
+<span class="pc bpc" id="L72" title="4 of 6 branches missed.">        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">            if (icon != null) { Icon(icon, null, Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }</span>
+<span class="fc" id="L74">            Text(text, style = MaterialTheme.typography.labelMedium)</span>
+<span class="pc" id="L75">        }</span>
+<span class="fc" id="L76">    }</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">}</span>
+
+@Composable
+<span class="pc bpc" id="L80" title="10 of 20 branches missed.">fun LeaveStatusPill(status: LeaveStatus, modifier: Modifier = Modifier) {</span>
+<span class="fc" id="L81">    val s = LocalStatusColors.current</span>
+<span class="fc" id="L82">    val (bg, fg) = when (status) {</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        LeaveStatus.APPROVED -&gt; s.success to s.onSuccess</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        LeaveStatus.PENDING -&gt; s.warning to s.onWarning</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">        LeaveStatus.REJECTED -&gt; MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        LeaveStatus.CANCELLED -&gt; s.neutral to s.onNeutral</span>
+    }
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">    Pill(label(status), bg, fg, modifier.testTag(&quot;status_${status.name}&quot;))</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">}</span>
+
+/** Shown on items that exist only on this phone so far. */
+@Composable
+<span class="pc bpc" id="L93" title="11 of 28 branches missed.">fun SyncPill(state: SyncState, modifier: Modifier = Modifier, label: String? = null) {</span>
+<span class="pc bpc" id="L94" title="3 of 6 branches missed.">    if (state == SyncState.SYNCED) return</span>
+<span class="nc" id="L95">    val s = LocalStatusColors.current</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">    if (state == SyncState.PENDING) {</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">        Pill(label ?: stringResource(R.string.sync_waiting), s.neutral, s.onNeutral, modifier.testTag(&quot;sync_pending&quot;), Icons.Outlined.CloudUpload)</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">    } else {</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        Pill(label ?: stringResource(R.string.sync_failed), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer,</span>
+<span class="nc" id="L100">            modifier.testTag(&quot;sync_failed&quot;), Icons.Outlined.ErrorOutline)</span>
+    }
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L105" title="10 of 20 branches missed.">fun OfflineBanner(pendingChanges: Int, modifier: Modifier = Modifier) {</span>
+<span class="pc bpc" id="L106" title="3 of 6 branches missed.">    if (pendingChanges &lt;= 0) return</span>
+<span class="nc" id="L107">    val s = LocalStatusColors.current</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">    Surface(color = s.warning, contentColor = s.onWarning, shape = RoundedCornerShape(14.dp), modifier = modifier.fillMaxWidth().testTag(&quot;pending_banner&quot;)) {</span>
+<span class="nc bnc" id="L109" title="All 6 branches missed.">        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L110">            Icon(Icons.Outlined.CloudOff, null)</span>
+<span class="nc" id="L111">            Spacer(Modifier.width(10.dp))</span>
+<span class="nc" id="L112">            Text(</span>
+<span class="nc" id="L113">                LocalContext.current.resources.getQuantityString(R.plurals.pending_changes, pendingChanges, pendingChanges),</span>
+<span class="nc" id="L114">                style = MaterialTheme.typography.bodyMedium</span>
+            )
+<span class="nc" id="L116">        }</span>
+<span class="nc" id="L117">    }</span>
+<span class="pc bpc" id="L118" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L121" title="All 40 branches missed.">fun EmptyState(icon: ImageVector, title: String, message: String, modifier: Modifier = Modifier, action: (@Composable () -&gt; Unit)? = null) {</span>
+<span class="nc" id="L122">    Column(</span>
+<span class="nc bnc" id="L123" title="All 4 branches missed.">        modifier.fillMaxWidth().padding(32.dp).semantics(mergeDescendants = true) { contentDescription = &quot;$title. $message&quot; },</span>
+<span class="nc" id="L124">        horizontalAlignment = Alignment.CenterHorizontally,</span>
+<span class="nc" id="L125">        verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+    ) {
+<span class="nc" id="L127">        Icon(icon, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)</span>
+<span class="nc" id="L128">        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)</span>
+<span class="nc" id="L129">        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">        action?.invoke()</span>
+<span class="nc" id="L131">    }</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L135" title="9 of 14 branches missed.">fun LoadingBox(modifier: Modifier = Modifier) {</span>
+<span class="fc" id="L136">    Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }</span>
+<span class="pc bpc" id="L137" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L140" title="All 26 branches missed.">fun ErrorBox(message: String, onRetry: () -&gt; Unit, modifier: Modifier = Modifier) {</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">    EmptyState(Icons.Outlined.ErrorOutline, stringResource(R.string.something_wrong), message, modifier.testTag(&quot;error_box&quot;)) {</span>
+<span class="nc bnc" id="L142" title="All 16 branches missed.">        Button(onClick = onRetry) { Text(stringResource(R.string.try_again)) }</span>
+<span class="nc" id="L143">    }</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L147" title="22 of 40 branches missed.">fun LoadingButton(text: String, loading: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {</span>
+<span class="pc bpc" id="L148" title="3 of 6 branches missed.">    Button(onClick = onClick, enabled = enabled &amp;&amp; !loading, modifier = modifier) {</span>
+<span class="pc bpc" id="L149" title="3 of 8 branches missed.">        if (loading) {</span>
+<span class="nc" id="L150">            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)</span>
+<span class="pc" id="L151">            Spacer(Modifier.width(10.dp))</span>
+        }
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        Text(text)</span>
+<span class="fc" id="L154">    }</span>
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

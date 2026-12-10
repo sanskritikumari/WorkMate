@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HomeViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.home</a> &gt; <span class="el_source">HomeViewModel.kt</span></div><h1>HomeViewModel.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.core.model.Announcement
+import com.workmate.app.core.model.AttendanceRecord
+import com.workmate.app.core.model.LeaveBalance
+import com.workmate.app.core.model.LeaveRequest
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.User
+import com.workmate.app.core.model.WorkMode
+import com.workmate.app.core.rules.GeofenceResult
+import com.workmate.app.core.rules.LeaveRules
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.AnnouncementRepository
+import com.workmate.app.data.AttendanceRepository
+import com.workmate.app.data.LeaveRepository
+import com.workmate.app.data.SyncCoordinator
+import com.workmate.app.data.SyncOutcome
+import com.workmate.app.data.TeamRepository
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.MessageQueue
+import com.workmate.app.R
+import com.workmate.app.ui.components.UiText
+import com.workmate.app.ui.components.res
+import com.workmate.app.ui.components.uiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Instant
+import javax.inject.Inject
+
+sealed interface CheckInStep {
+    data object Idle : CheckInStep
+    data object Locating : CheckInStep
+<span class="fc" id="L45">    data class NeedsNote(val geo: GeofenceResult) : CheckInStep</span>
+    data object Saving : CheckInStep
+}
+
+<span class="fc" id="L49">data class HomeUiState(</span>
+<span class="fc" id="L50">    val user: User? = null,</span>
+<span class="fc" id="L51">    val today: AttendanceRecord? = null,</span>
+<span class="fc" id="L52">    val now: Instant = Instant.now(),</span>
+<span class="fc" id="L53">    val balances: List&lt;LeaveBalance&gt; = emptyList(),</span>
+<span class="fc" id="L54">    val pendingChanges: Int = 0,</span>
+<span class="fc" id="L55">    val announcements: List&lt;Pair&lt;Announcement, Boolean&gt;&gt; = emptyList(),</span>
+<span class="fc" id="L56">    val approvals: Int = 0,</span>
+<span class="fc" id="L57">    val upcomingLeave: LeaveRequest? = null,</span>
+<span class="fc" id="L58">    val syncing: Boolean = false,</span>
+<span class="fc" id="L59">    val holidayName: String? = null,</span>
+<span class="fc" id="L60">    val weekend: Boolean = false,</span>
+<span class="fc" id="L61">    val officeName: String? = null</span>
+<span class="fc" id="L62">)</span>
+
+@HiltViewModel
+<span class="fc" id="L65">class HomeViewModel @Inject constructor(</span>
+<span class="fc" id="L66">    private val attendance: AttendanceRepository,</span>
+    leave: LeaveRepository,
+    announcements: AnnouncementRepository,
+    team: TeamRepository,
+<span class="fc" id="L70">    private val sync: SyncCoordinator,</span>
+    session: SessionStore,
+<span class="fc" id="L72">    private val time: TimeProvider,</span>
+    rootDetector: com.workmate.app.core.security.RootDetector
+<span class="fc" id="L74">) : ViewModel() {</span>
+
+    /**
+     * Warning banner for rooted phones; computed once (file checks). Only in the live build: the demo
+     * holds no real data, and emulators (where demos and CI run) always look rooted.
+     */
+<span class="fc" id="L80">    val rooted: Boolean = !com.workmate.app.BuildConfig.DEMO_MODE &amp;&amp; runCatching { rootDetector.isProbablyRooted() }.getOrDefault(false)</span>
+
+<span class="fc" id="L82">    val messages = MessageQueue()</span>
+
+<span class="fc" id="L84">    private val _step = MutableStateFlow&lt;CheckInStep&gt;(CheckInStep.Idle)</span>
+<span class="fc" id="L85">    val step: StateFlow&lt;CheckInStep&gt; = _step.asStateFlow()</span>
+
+<span class="fc" id="L87">    private val ticker: Flow&lt;Instant&gt; = flow { while (true) { emit(time.now()); delay(30_000) } }</span>
+
+<span class="fc" id="L89">    private data class Part1(val user: User?, val today: AttendanceRecord?, val now: Instant, val balances: List&lt;LeaveBalance&gt;, val pending: Int)</span>
+<span class="fc" id="L90">    private data class Part2(val news: List&lt;Pair&lt;Announcement, Boolean&gt;&gt;, val approvals: Int, val mine: List&lt;LeaveRequest&gt;, val syncing: Boolean, val office: com.workmate.app.core.model.OfficeConfig?)</span>
+
+<span class="fc" id="L92">    val state: StateFlow&lt;HomeUiState&gt; = combine(</span>
+<span class="pc bpc" id="L93" title="2 of 4 branches missed.">        combine(session.session, attendance.observeToday(), ticker, leave.observeBalances(), sync.pendingChanges) { s, t, n, b, p -&gt; Part1(s?.user, t, n, b, p) },</span>
+<span class="pc bpc" id="L94" title="1 of 4 branches missed.">        combine(announcements.observeAll(), team.pendingCount, leave.observeMine(), sync.running, session.officeConfig) { a, c, m, r, o -&gt; Part2(a, c, m, r, o) }</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">    ) { p1, p2 -&gt;</span>
+<span class="fc" id="L96">        val today = time.today()</span>
+<span class="fc" id="L97">        HomeUiState(</span>
+<span class="fc" id="L98">            user = p1.user, today = p1.today, now = p1.now, balances = p1.balances, pendingChanges = p1.pending,</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            announcements = p2.news.take(3), approvals = p2.approvals, syncing = p2.syncing,</span>
+<span class="pc bpc" id="L100" title="4 of 6 branches missed.">            upcomingLeave = p2.mine.filter { (it.status == LeaveStatus.APPROVED || it.status == LeaveStatus.PENDING) &amp;&amp; !it.to.isBefore(today) }</span>
+<span class="pc" id="L101">                .minByOrNull { it.from },</span>
+<span class="pc bpc" id="L102" title="3 of 6 branches missed.">            holidayName = p2.office?.holidays?.firstOrNull { it.date == today }?.name,</span>
+<span class="pc bpc" id="L103" title="3 of 6 branches missed.">            weekend = p2.office != null &amp;&amp; p2.office.holidays.none { it.date == today } &amp;&amp; !LeaveRules.isWorkingDay(today, p2.office.holidays),</span>
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">            officeName = p2.office?.officeName</span>
+        )
+<span class="fc" id="L106">    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())</span>
+
+<span class="nc" id="L108">    fun hasLocationPermission() = attendance.hasLocationPermission()</span>
+
+    /** Step 1: find out where we are. In the office → check in at once; elsewhere → ask for a note. */
+    fun startCheckIn() {
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        if (_step.value != CheckInStep.Idle) return</span>
+<span class="fc" id="L113">        _step.value = CheckInStep.Locating</span>
+<span class="fc" id="L114">        viewModelScope.launch {</span>
+<span class="pc" id="L115">            runCatching { attendance.locate() }</span>
+<span class="pc bpc" id="L116" title="1 of 4 branches missed.">                .onSuccess { geo -&gt; if (geo.mode == WorkMode.OFFICE) save(geo, &quot;&quot;) else _step.value = CheckInStep.NeedsNote(geo) }</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">                .onFailure { e -&gt; _step.value = CheckInStep.Idle; messages.send(e.uiText()) }</span>
+<span class="fc" id="L118">        }</span>
+<span class="fc" id="L119">    }</span>
+
+    fun confirmRemote(note: String) {
+<span class="pc bpc" id="L122" title="2 of 4 branches missed.">        val s = _step.value as? CheckInStep.NeedsNote ?: return</span>
+<span class="fc" id="L123">        viewModelScope.launch { save(s.geo, note) }</span>
+<span class="fc" id="L124">    }</span>
+
+<span class="nc" id="L126">    fun cancelCheckIn() { _step.value = CheckInStep.Idle }</span>
+
+<span class="fc" id="L128">    private suspend fun save(geo: GeofenceResult, note: String) {</span>
+<span class="fc" id="L129">        _step.value = CheckInStep.Saving</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        attendance.checkIn(geo, note)</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">            .onSuccess { r -&gt;</span>
+<span class="fc" id="L132">                messages.send(R.string.msg_checked_in, Format.time(r.checkIn, time.zone()), UiText.Res(r.mode.res()))</span>
+<span class="fc" id="L133">                sync.requestSync()</span>
+<span class="fc" id="L134">                _step.value = CheckInStep.Idle</span>
+<span class="fc" id="L135">            }</span>
+<span class="pc bpc" id="L136" title="1 of 2 branches missed.">            .onFailure { e -&gt;</span>
+<span class="nc" id="L137">                messages.send(e.uiText())</span>
+<span class="nc bnc" id="L138" title="All 4 branches missed.">                _step.value = if (geo.mode == WorkMode.REMOTE &amp;&amp; note.isBlank()) CheckInStep.NeedsNote(geo) else CheckInStep.Idle</span>
+<span class="nc" id="L139">            }</span>
+<span class="fc" id="L140">    }</span>
+
+    fun checkOut() {
+<span class="nc" id="L143">        viewModelScope.launch {</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">            attendance.checkOut()</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                .onSuccess { r -&gt;</span>
+<span class="nc" id="L146">                    messages.send(R.string.msg_checked_out, Format.time(r.checkOut!!, time.zone()))</span>
+<span class="nc" id="L147">                    sync.requestSync()</span>
+<span class="nc" id="L148">                }</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                .onFailure { messages.send(it.uiText()) }</span>
+<span class="nc" id="L150">        }</span>
+<span class="nc" id="L151">    }</span>
+
+    fun refresh() {
+<span class="nc" id="L154">        viewModelScope.launch {</span>
+<span class="nc" id="L155">            when (val r = sync.syncAll()) {</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                SyncOutcome.Offline -&gt; messages.send(R.string.msg_offline_saved)</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">                is SyncOutcome.Failed -&gt; messages.send(r.message)</span>
+                else -&gt; Unit
+            }
+<span class="nc" id="L160">        }</span>
+<span class="nc" id="L161">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

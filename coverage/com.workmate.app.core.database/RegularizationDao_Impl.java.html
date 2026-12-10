@@ -1,0 +1,538 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RegularizationDao_Impl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.database</a> &gt; <span class="el_source">RegularizationDao_Impl.java</span></div><h1>RegularizationDao_Impl.java</h1><pre class="source lang-java linenums">package com.workmate.app.core.database;
+
+import android.database.Cursor;
+import android.os.CancellationSignal;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.room.CoroutinesRoom;
+import androidx.room.EntityDeletionOrUpdateAdapter;
+import androidx.room.EntityInsertionAdapter;
+import androidx.room.EntityUpsertionAdapter;
+import androidx.room.RoomDatabase;
+import androidx.room.RoomDatabaseKt;
+import androidx.room.RoomSQLiteQuery;
+import androidx.room.SharedSQLiteStatement;
+import androidx.room.util.CursorUtil;
+import androidx.room.util.DBUtil;
+import androidx.room.util.StringUtil;
+import androidx.sqlite.db.SupportSQLiteStatement;
+import java.lang.Class;
+import java.lang.Exception;
+import java.lang.Integer;
+import java.lang.Object;
+import java.lang.Override;
+import java.lang.String;
+import java.lang.StringBuilder;
+import java.lang.SuppressWarnings;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import javax.annotation.processing.Generated;
+import kotlin.Pair;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlinx.coroutines.flow.Flow;
+
+@Generated(&quot;androidx.room.RoomProcessor&quot;)
+@SuppressWarnings({&quot;unchecked&quot;, &quot;deprecation&quot;})
+public final class RegularizationDao_Impl implements RegularizationDao {
+  private final RoomDatabase __db;
+
+  private final SharedSQLiteStatement __preparedStmtOfDelete;
+
+  private final EntityUpsertionAdapter&lt;RegularizationEntity&gt; __upsertionAdapterOfRegularizationEntity;
+
+<span class="fc" id="L46">  public RegularizationDao_Impl(@NonNull final RoomDatabase __db) {</span>
+<span class="fc" id="L47">    this.__db = __db;</span>
+<span class="fc" id="L48">    this.__preparedStmtOfDelete = new SharedSQLiteStatement(__db) {</span>
+      @Override
+      @NonNull
+      public String createQuery() {
+<span class="nc" id="L52">        final String _query = &quot;DELETE FROM regularizations WHERE id = ?&quot;;</span>
+<span class="nc" id="L53">        return _query;</span>
+      }
+    };
+<span class="fc" id="L56">    this.__upsertionAdapterOfRegularizationEntity = new EntityUpsertionAdapter&lt;RegularizationEntity&gt;(new EntityInsertionAdapter&lt;RegularizationEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L60">        return &quot;INSERT INTO `regularizations` (`id`,`employeeId`,`employeeName`,`date`,`checkIn`,`checkOut`,`reason`,`status`,`managerComment`,`appliedAt`,`pendingAction`,`syncError`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final RegularizationEntity entity) {
+<span class="fc" id="L66">        statement.bindString(1, entity.getId());</span>
+<span class="fc" id="L67">        statement.bindString(2, entity.getEmployeeId());</span>
+<span class="fc" id="L68">        statement.bindString(3, entity.getEmployeeName());</span>
+<span class="fc" id="L69">        statement.bindString(4, entity.getDate());</span>
+<span class="fc" id="L70">        statement.bindString(5, entity.getCheckIn());</span>
+<span class="fc" id="L71">        statement.bindString(6, entity.getCheckOut());</span>
+<span class="fc" id="L72">        statement.bindString(7, entity.getReason());</span>
+<span class="fc" id="L73">        statement.bindString(8, entity.getStatus());</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        if (entity.getManagerComment() == null) {</span>
+<span class="fc" id="L75">          statement.bindNull(9);</span>
+        } else {
+<span class="nc" id="L77">          statement.bindString(9, entity.getManagerComment());</span>
+        }
+<span class="fc" id="L79">        statement.bindLong(10, entity.getAppliedAt());</span>
+<span class="fc" id="L80">        statement.bindString(11, entity.getPendingAction());</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        if (entity.getSyncError() == null) {</span>
+<span class="fc" id="L82">          statement.bindNull(12);</span>
+        } else {
+<span class="nc" id="L84">          statement.bindString(12, entity.getSyncError());</span>
+        }
+<span class="fc" id="L86">      }</span>
+<span class="fc" id="L87">    }, new EntityDeletionOrUpdateAdapter&lt;RegularizationEntity&gt;(__db) {</span>
+      @Override
+      @NonNull
+      protected String createQuery() {
+<span class="fc" id="L91">        return &quot;UPDATE `regularizations` SET `id` = ?,`employeeId` = ?,`employeeName` = ?,`date` = ?,`checkIn` = ?,`checkOut` = ?,`reason` = ?,`status` = ?,`managerComment` = ?,`appliedAt` = ?,`pendingAction` = ?,`syncError` = ? WHERE `id` = ?&quot;;</span>
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final RegularizationEntity entity) {
+<span class="fc" id="L97">        statement.bindString(1, entity.getId());</span>
+<span class="fc" id="L98">        statement.bindString(2, entity.getEmployeeId());</span>
+<span class="fc" id="L99">        statement.bindString(3, entity.getEmployeeName());</span>
+<span class="fc" id="L100">        statement.bindString(4, entity.getDate());</span>
+<span class="fc" id="L101">        statement.bindString(5, entity.getCheckIn());</span>
+<span class="fc" id="L102">        statement.bindString(6, entity.getCheckOut());</span>
+<span class="fc" id="L103">        statement.bindString(7, entity.getReason());</span>
+<span class="fc" id="L104">        statement.bindString(8, entity.getStatus());</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">        if (entity.getManagerComment() == null) {</span>
+<span class="fc" id="L106">          statement.bindNull(9);</span>
+        } else {
+<span class="nc" id="L108">          statement.bindString(9, entity.getManagerComment());</span>
+        }
+<span class="fc" id="L110">        statement.bindLong(10, entity.getAppliedAt());</span>
+<span class="fc" id="L111">        statement.bindString(11, entity.getPendingAction());</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        if (entity.getSyncError() == null) {</span>
+<span class="fc" id="L113">          statement.bindNull(12);</span>
+        } else {
+<span class="nc" id="L115">          statement.bindString(12, entity.getSyncError());</span>
+        }
+<span class="fc" id="L117">        statement.bindString(13, entity.getId());</span>
+<span class="fc" id="L118">      }</span>
+    });
+<span class="fc" id="L120">  }</span>
+
+  @Override
+  public Object mergeFromServer(final String userId, final List&lt;RegularizationEntity&gt; server,
+      final Continuation&lt;? super List&lt;Pair&lt;RegularizationEntity, RegularizationEntity&gt;&gt;&gt; $completion) {
+<span class="fc" id="L125">    return RoomDatabaseKt.withTransaction(__db, (__cont) -&gt; RegularizationDao.DefaultImpls.mergeFromServer(RegularizationDao_Impl.this, userId, server, __cont), $completion);</span>
+  }
+
+  @Override
+  public Object delete(final String id, final Continuation&lt;? super Unit&gt; $completion) {
+<span class="nc" id="L130">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="nc" id="L134">        final SupportSQLiteStatement _stmt = __preparedStmtOfDelete.acquire();</span>
+<span class="nc" id="L135">        int _argIndex = 1;</span>
+<span class="nc" id="L136">        _stmt.bindString(_argIndex, id);</span>
+        try {
+<span class="nc" id="L138">          __db.beginTransaction();</span>
+          try {
+<span class="nc" id="L140">            _stmt.executeUpdateDelete();</span>
+<span class="nc" id="L141">            __db.setTransactionSuccessful();</span>
+<span class="nc" id="L142">            return Unit.INSTANCE;</span>
+          } finally {
+<span class="nc" id="L144">            __db.endTransaction();</span>
+          }
+        } finally {
+<span class="nc" id="L147">          __preparedStmtOfDelete.release(_stmt);</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object upsert(final RegularizationEntity e, final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L155">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L159">        __db.beginTransaction();</span>
+        try {
+<span class="fc" id="L161">          __upsertionAdapterOfRegularizationEntity.upsert(e);</span>
+<span class="fc" id="L162">          __db.setTransactionSuccessful();</span>
+<span class="fc" id="L163">          return Unit.INSTANCE;</span>
+        } finally {
+<span class="fc" id="L165">          __db.endTransaction();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;List&lt;RegularizationEntity&gt;&gt; observeMine(final String userId) {
+<span class="fc" id="L173">    final String _sql = &quot;SELECT * FROM regularizations WHERE employeeId = ? ORDER BY date DESC&quot;;</span>
+<span class="fc" id="L174">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L175">    int _argIndex = 1;</span>
+<span class="fc" id="L176">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L177">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;regularizations&quot;}, new Callable&lt;List&lt;RegularizationEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;RegularizationEntity&gt; call() throws Exception {
+<span class="fc" id="L181">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L183">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L184">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L185">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L186">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L187">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L188">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L189">          final int _cursorIndexOfReason = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;reason&quot;);</span>
+<span class="fc" id="L190">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L191">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L192">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L193">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L194">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+<span class="fc" id="L195">          final List&lt;RegularizationEntity&gt; _result = new ArrayList&lt;RegularizationEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final RegularizationEntity _item;
+            final String _tmpId;
+<span class="fc" id="L199">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L201">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L203">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpDate;
+<span class="fc" id="L205">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpCheckIn;
+<span class="fc" id="L207">            _tmpCheckIn = _cursor.getString(_cursorIndexOfCheckIn);</span>
+            final String _tmpCheckOut;
+<span class="fc" id="L209">            _tmpCheckOut = _cursor.getString(_cursorIndexOfCheckOut);</span>
+            final String _tmpReason;
+<span class="fc" id="L211">            _tmpReason = _cursor.getString(_cursorIndexOfReason);</span>
+            final String _tmpStatus;
+<span class="fc" id="L213">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L216">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L218">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L221">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L223">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L226">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L228">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L230">            _item = new RegularizationEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpReason,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L231">            _result.add(_item);</span>
+<span class="fc" id="L232">          }</span>
+<span class="fc" id="L233">          return _result;</span>
+        } finally {
+<span class="fc" id="L235">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L241">        _statement.release();</span>
+<span class="fc" id="L242">      }</span>
+    });
+  }
+
+  @Override
+  public Object mine(final String userId,
+      final Continuation&lt;? super List&lt;RegularizationEntity&gt;&gt; $completion) {
+<span class="fc" id="L249">    final String _sql = &quot;SELECT * FROM regularizations WHERE employeeId = ?&quot;;</span>
+<span class="fc" id="L250">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L251">    int _argIndex = 1;</span>
+<span class="fc" id="L252">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L253">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L254">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;List&lt;RegularizationEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;RegularizationEntity&gt; call() throws Exception {
+<span class="fc" id="L258">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L260">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L261">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L262">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L263">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L264">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L265">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L266">          final int _cursorIndexOfReason = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;reason&quot;);</span>
+<span class="fc" id="L267">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L268">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L269">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L270">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L271">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+<span class="fc" id="L272">          final List&lt;RegularizationEntity&gt; _result = new ArrayList&lt;RegularizationEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final RegularizationEntity _item;
+            final String _tmpId;
+<span class="fc" id="L276">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L278">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L280">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpDate;
+<span class="fc" id="L282">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpCheckIn;
+<span class="fc" id="L284">            _tmpCheckIn = _cursor.getString(_cursorIndexOfCheckIn);</span>
+            final String _tmpCheckOut;
+<span class="fc" id="L286">            _tmpCheckOut = _cursor.getString(_cursorIndexOfCheckOut);</span>
+            final String _tmpReason;
+<span class="fc" id="L288">            _tmpReason = _cursor.getString(_cursorIndexOfReason);</span>
+            final String _tmpStatus;
+<span class="fc" id="L290">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L292" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L293">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L295">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L298">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L300">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L303">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L305">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L307">            _item = new RegularizationEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpReason,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L308">            _result.add(_item);</span>
+<span class="fc" id="L309">          }</span>
+<span class="fc" id="L310">          return _result;</span>
+        } finally {
+<span class="fc" id="L312">          _cursor.close();</span>
+<span class="fc" id="L313">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object byId(final String id,
+      final Continuation&lt;? super RegularizationEntity&gt; $completion) {
+<span class="fc" id="L322">    final String _sql = &quot;SELECT * FROM regularizations WHERE id = ?&quot;;</span>
+<span class="fc" id="L323">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L324">    int _argIndex = 1;</span>
+<span class="fc" id="L325">    _statement.bindString(_argIndex, id);</span>
+<span class="fc" id="L326">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L327">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;RegularizationEntity&gt;() {</span>
+      @Override
+      @Nullable
+      public RegularizationEntity call() throws Exception {
+<span class="fc" id="L331">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L333">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L334">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L335">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L336">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L337">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L338">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L339">          final int _cursorIndexOfReason = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;reason&quot;);</span>
+<span class="fc" id="L340">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L341">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L342">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L343">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L344">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+          final RegularizationEntity _result;
+<span class="pc bpc" id="L346" title="1 of 2 branches missed.">          if (_cursor.moveToFirst()) {</span>
+            final String _tmpId;
+<span class="fc" id="L348">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L350">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L352">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpDate;
+<span class="fc" id="L354">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpCheckIn;
+<span class="fc" id="L356">            _tmpCheckIn = _cursor.getString(_cursorIndexOfCheckIn);</span>
+            final String _tmpCheckOut;
+<span class="fc" id="L358">            _tmpCheckOut = _cursor.getString(_cursorIndexOfCheckOut);</span>
+            final String _tmpReason;
+<span class="fc" id="L360">            _tmpReason = _cursor.getString(_cursorIndexOfReason);</span>
+            final String _tmpStatus;
+<span class="fc" id="L362">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L364" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L365">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L367">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L370">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L372">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L374" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L375">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L377">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L379">            _result = new RegularizationEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpReason,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L380">          } else {</span>
+<span class="nc" id="L381">            _result = null;</span>
+          }
+<span class="fc" id="L383">          return _result;</span>
+        } finally {
+<span class="fc" id="L385">          _cursor.close();</span>
+<span class="fc" id="L386">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object outbox(final String userId,
+      final Continuation&lt;? super List&lt;RegularizationEntity&gt;&gt; $completion) {
+<span class="fc" id="L395">    final String _sql = &quot;SELECT * FROM regularizations WHERE employeeId = ? AND pendingAction != 'NONE' AND syncError IS NULL&quot;;</span>
+<span class="fc" id="L396">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L397">    int _argIndex = 1;</span>
+<span class="fc" id="L398">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L399">    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();</span>
+<span class="fc" id="L400">    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable&lt;List&lt;RegularizationEntity&gt;&gt;() {</span>
+      @Override
+      @NonNull
+      public List&lt;RegularizationEntity&gt; call() throws Exception {
+<span class="fc" id="L404">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+<span class="fc" id="L406">          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;id&quot;);</span>
+<span class="fc" id="L407">          final int _cursorIndexOfEmployeeId = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeId&quot;);</span>
+<span class="fc" id="L408">          final int _cursorIndexOfEmployeeName = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;employeeName&quot;);</span>
+<span class="fc" id="L409">          final int _cursorIndexOfDate = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;date&quot;);</span>
+<span class="fc" id="L410">          final int _cursorIndexOfCheckIn = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkIn&quot;);</span>
+<span class="fc" id="L411">          final int _cursorIndexOfCheckOut = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;checkOut&quot;);</span>
+<span class="fc" id="L412">          final int _cursorIndexOfReason = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;reason&quot;);</span>
+<span class="fc" id="L413">          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;status&quot;);</span>
+<span class="fc" id="L414">          final int _cursorIndexOfManagerComment = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;managerComment&quot;);</span>
+<span class="fc" id="L415">          final int _cursorIndexOfAppliedAt = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;appliedAt&quot;);</span>
+<span class="fc" id="L416">          final int _cursorIndexOfPendingAction = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;pendingAction&quot;);</span>
+<span class="fc" id="L417">          final int _cursorIndexOfSyncError = CursorUtil.getColumnIndexOrThrow(_cursor, &quot;syncError&quot;);</span>
+<span class="fc" id="L418">          final List&lt;RegularizationEntity&gt; _result = new ArrayList&lt;RegularizationEntity&gt;(_cursor.getCount());</span>
+<span class="fc bfc" id="L419" title="All 2 branches covered.">          while (_cursor.moveToNext()) {</span>
+            final RegularizationEntity _item;
+            final String _tmpId;
+<span class="fc" id="L422">            _tmpId = _cursor.getString(_cursorIndexOfId);</span>
+            final String _tmpEmployeeId;
+<span class="fc" id="L424">            _tmpEmployeeId = _cursor.getString(_cursorIndexOfEmployeeId);</span>
+            final String _tmpEmployeeName;
+<span class="fc" id="L426">            _tmpEmployeeName = _cursor.getString(_cursorIndexOfEmployeeName);</span>
+            final String _tmpDate;
+<span class="fc" id="L428">            _tmpDate = _cursor.getString(_cursorIndexOfDate);</span>
+            final String _tmpCheckIn;
+<span class="fc" id="L430">            _tmpCheckIn = _cursor.getString(_cursorIndexOfCheckIn);</span>
+            final String _tmpCheckOut;
+<span class="fc" id="L432">            _tmpCheckOut = _cursor.getString(_cursorIndexOfCheckOut);</span>
+            final String _tmpReason;
+<span class="fc" id="L434">            _tmpReason = _cursor.getString(_cursorIndexOfReason);</span>
+            final String _tmpStatus;
+<span class="fc" id="L436">            _tmpStatus = _cursor.getString(_cursorIndexOfStatus);</span>
+            final String _tmpManagerComment;
+<span class="pc bpc" id="L438" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfManagerComment)) {</span>
+<span class="fc" id="L439">              _tmpManagerComment = null;</span>
+            } else {
+<span class="nc" id="L441">              _tmpManagerComment = _cursor.getString(_cursorIndexOfManagerComment);</span>
+            }
+            final long _tmpAppliedAt;
+<span class="fc" id="L444">            _tmpAppliedAt = _cursor.getLong(_cursorIndexOfAppliedAt);</span>
+            final String _tmpPendingAction;
+<span class="fc" id="L446">            _tmpPendingAction = _cursor.getString(_cursorIndexOfPendingAction);</span>
+            final String _tmpSyncError;
+<span class="pc bpc" id="L448" title="1 of 2 branches missed.">            if (_cursor.isNull(_cursorIndexOfSyncError)) {</span>
+<span class="fc" id="L449">              _tmpSyncError = null;</span>
+            } else {
+<span class="nc" id="L451">              _tmpSyncError = _cursor.getString(_cursorIndexOfSyncError);</span>
+            }
+<span class="fc" id="L453">            _item = new RegularizationEntity(_tmpId,_tmpEmployeeId,_tmpEmployeeName,_tmpDate,_tmpCheckIn,_tmpCheckOut,_tmpReason,_tmpStatus,_tmpManagerComment,_tmpAppliedAt,_tmpPendingAction,_tmpSyncError);</span>
+<span class="fc" id="L454">            _result.add(_item);</span>
+<span class="fc" id="L455">          }</span>
+<span class="fc" id="L456">          return _result;</span>
+        } finally {
+<span class="fc" id="L458">          _cursor.close();</span>
+<span class="fc" id="L459">          _statement.release();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Flow&lt;Integer&gt; observePendingCount(final String userId) {
+<span class="fc" id="L467">    final String _sql = &quot;SELECT COUNT(*) FROM regularizations WHERE employeeId = ? AND pendingAction != 'NONE'&quot;;</span>
+<span class="fc" id="L468">    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);</span>
+<span class="fc" id="L469">    int _argIndex = 1;</span>
+<span class="fc" id="L470">    _statement.bindString(_argIndex, userId);</span>
+<span class="fc" id="L471">    return CoroutinesRoom.createFlow(__db, false, new String[] {&quot;regularizations&quot;}, new Callable&lt;Integer&gt;() {</span>
+      @Override
+      @NonNull
+      public Integer call() throws Exception {
+<span class="fc" id="L475">        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);</span>
+        try {
+          final Integer _result;
+<span class="pc bpc" id="L478" title="1 of 2 branches missed.">          if (_cursor.moveToFirst()) {</span>
+            final int _tmp;
+<span class="fc" id="L480">            _tmp = _cursor.getInt(0);</span>
+<span class="fc" id="L481">            _result = _tmp;</span>
+<span class="fc" id="L482">          } else {</span>
+<span class="nc" id="L483">            _result = 0;</span>
+          }
+<span class="fc" id="L485">          return _result;</span>
+        } finally {
+<span class="fc" id="L487">          _cursor.close();</span>
+        }
+      }
+
+      @Override
+      protected void finalize() {
+<span class="fc" id="L493">        _statement.release();</span>
+<span class="fc" id="L494">      }</span>
+    });
+  }
+
+  @Override
+  public Object deleteSyncedExcept(final String userId, final List&lt;String&gt; keep,
+      final Continuation&lt;? super Unit&gt; $completion) {
+<span class="fc" id="L501">    return CoroutinesRoom.execute(__db, true, new Callable&lt;Unit&gt;() {</span>
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+<span class="fc" id="L505">        final StringBuilder _stringBuilder = StringUtil.newStringBuilder();</span>
+<span class="fc" id="L506">        _stringBuilder.append(&quot;DELETE FROM regularizations WHERE employeeId = &quot;);</span>
+<span class="fc" id="L507">        _stringBuilder.append(&quot;?&quot;);</span>
+<span class="fc" id="L508">        _stringBuilder.append(&quot; AND pendingAction = 'NONE' AND id NOT IN (&quot;);</span>
+<span class="fc" id="L509">        final int _inputSize = keep.size();</span>
+<span class="fc" id="L510">        StringUtil.appendPlaceholders(_stringBuilder, _inputSize);</span>
+<span class="fc" id="L511">        _stringBuilder.append(&quot;)&quot;);</span>
+<span class="fc" id="L512">        final String _sql = _stringBuilder.toString();</span>
+<span class="fc" id="L513">        final SupportSQLiteStatement _stmt = __db.compileStatement(_sql);</span>
+<span class="fc" id="L514">        int _argIndex = 1;</span>
+<span class="fc" id="L515">        _stmt.bindString(_argIndex, userId);</span>
+<span class="fc" id="L516">        _argIndex = 2;</span>
+<span class="fc bfc" id="L517" title="All 2 branches covered.">        for (String _item : keep) {</span>
+<span class="fc" id="L518">          _stmt.bindString(_argIndex, _item);</span>
+<span class="fc" id="L519">          _argIndex++;</span>
+<span class="fc" id="L520">        }</span>
+<span class="fc" id="L521">        __db.beginTransaction();</span>
+        try {
+<span class="fc" id="L523">          _stmt.executeUpdateDelete();</span>
+<span class="fc" id="L524">          __db.setTransactionSuccessful();</span>
+<span class="fc" id="L525">          return Unit.INSTANCE;</span>
+        } finally {
+<span class="fc" id="L527">          __db.endTransaction();</span>
+        }
+      }
+    }, $completion);
+  }
+
+  @NonNull
+  public static List&lt;Class&lt;?&gt;&gt; getRequiredConverters() {
+<span class="fc" id="L535">    return Collections.emptyList();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

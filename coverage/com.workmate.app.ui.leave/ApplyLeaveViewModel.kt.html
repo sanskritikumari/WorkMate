@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplyLeaveViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.leave</a> &gt; <span class="el_source">ApplyLeaveViewModel.kt</span></div><h1>ApplyLeaveViewModel.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.leave
+
+import com.workmate.app.ui.components.uiText
+import com.workmate.app.R
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.core.model.LeaveBalance
+import com.workmate.app.core.model.LeaveType
+import com.workmate.app.core.rules.LeaveError
+import com.workmate.app.core.rules.LeaveInput
+import com.workmate.app.core.rules.LeaveRules
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.LeaveRepository
+import com.workmate.app.data.SyncCoordinator
+import com.workmate.app.ui.components.MessageQueue
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+<span class="fc" id="L27">data class ApplyLeaveUiState(</span>
+<span class="fc" id="L28">    val type: LeaveType = LeaveType.CASUAL,</span>
+<span class="fc" id="L29">    val from: LocalDate,</span>
+<span class="fc" id="L30">    val to: LocalDate,</span>
+<span class="fc" id="L31">    val halfDay: Boolean = false,</span>
+<span class="fc" id="L32">    val reason: String = &quot;&quot;,</span>
+<span class="fc" id="L33">    val days: Double = 0.0,</span>
+<span class="fc" id="L34">    val balance: LeaveBalance? = null,</span>
+<span class="fc" id="L35">    val errors: List&lt;LeaveError&gt; = emptyList(),</span>
+<span class="fc" id="L36">    val showAllErrors: Boolean = false,</span>
+<span class="fc" id="L37">    val submitting: Boolean = false,</span>
+<span class="fc" id="L38">    val submitted: Boolean = false</span>
+) {
+    /** The reason error is only shown once the user has typed something or tried to submit. */
+<span class="nc bnc" id="L41" title="All 8 branches missed.">    val visibleErrors get() = errors.filter { showAllErrors || it != LeaveError.ReasonTooShort || reason.isNotEmpty() }</span>
+<span class="nc bnc" id="L42" title="All 4 branches missed.">    val canSubmit get() = errors.isEmpty() &amp;&amp; !submitting</span>
+<span class="fc" id="L43">}</span>
+
+@HiltViewModel
+<span class="fc" id="L46">class ApplyLeaveViewModel @Inject constructor(</span>
+<span class="fc" id="L47">    private val leave: LeaveRepository,</span>
+<span class="fc" id="L48">    private val sync: SyncCoordinator,</span>
+<span class="fc" id="L49">    private val session: SessionStore,</span>
+<span class="fc" id="L50">    private val time: TimeProvider</span>
+<span class="fc" id="L51">) : ViewModel() {</span>
+<span class="fc" id="L52">    val messages = MessageQueue()</span>
+<span class="fc" id="L53">    private val _state = MutableStateFlow(ApplyLeaveUiState(from = time.today().plusDays(1), to = time.today().plusDays(1)))</span>
+<span class="fc" id="L54">    val state: StateFlow&lt;ApplyLeaveUiState&gt; = _state.asStateFlow()</span>
+
+<span class="fc" id="L56">    init {</span>
+<span class="fc" id="L57">        viewModelScope.launch {</span>
+            // Default to the next working day
+<span class="pc bpc" id="L59" title="2 of 4 branches missed.">            val holidays = session.officeConfig.first()?.holidays.orEmpty()</span>
+<span class="fc" id="L60">            var d = time.today().plusDays(1)</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">            while (!LeaveRules.isWorkingDay(d, holidays)) d = d.plusDays(1)</span>
+<span class="fc" id="L62">            _state.update { it.copy(from = d, to = d) }</span>
+<span class="fc" id="L63">            revalidate()</span>
+<span class="fc" id="L64">        }</span>
+<span class="fc" id="L65">    }</span>
+
+<span class="fc" id="L67">    fun setType(t: LeaveType) { _state.update { it.copy(type = t) }; revalidate() }</span>
+<span class="nc bnc" id="L68" title="All 4 branches missed.">    fun setFrom(d: LocalDate) { _state.update { it.copy(from = d, to = if (it.to.isBefore(d) || it.halfDay) d else it.to) }; revalidate() }</span>
+<span class="fc" id="L69">    fun setTo(d: LocalDate) { _state.update { it.copy(to = d) }; revalidate() }</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">    fun setHalfDay(h: Boolean) { _state.update { it.copy(halfDay = h, to = if (h) it.from else it.to) }; revalidate() }</span>
+<span class="fc" id="L71">    fun setReason(r: String) { _state.update { it.copy(reason = r.take(300)) }; revalidate() }</span>
+
+<span class="fc" id="L73">    private fun input(s: ApplyLeaveUiState) = LeaveInput(s.type, s.from, s.to, s.halfDay, s.reason)</span>
+
+    private fun revalidate() {
+<span class="fc" id="L76">        viewModelScope.launch {</span>
+<span class="fc" id="L77">            val s = _state.value</span>
+<span class="pc bpc" id="L78" title="2 of 4 branches missed.">            val holidays = session.officeConfig.first()?.holidays.orEmpty()</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">            val errors = runCatching { leave.validate(input(s)) }.getOrDefault(emptyList())</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            val balance = leave.observeBalances().first().firstOrNull { it.type == s.type }</span>
+<span class="fc" id="L81">            _state.update {</span>
+<span class="pc bpc" id="L82" title="1 of 10 branches missed.">                if (it.type != s.type || it.from != s.from || it.to != s.to || it.halfDay != s.halfDay || it.reason != s.reason) it   // a newer edit will revalidate</span>
+<span class="fc" id="L83">                else it.copy(errors = errors, balance = balance, days = LeaveRules.workingDays(s.from, s.to, s.halfDay, holidays))</span>
+            }
+<span class="fc" id="L85">        }</span>
+<span class="fc" id="L86">    }</span>
+
+    fun submit() {
+<span class="fc" id="L89">        val s = _state.value</span>
+<span class="fc" id="L90">        _state.update { it.copy(showAllErrors = true) }</span>
+<span class="pc bpc" id="L91" title="1 of 6 branches missed.">        if (s.submitting || s.errors.isNotEmpty()) return</span>
+<span class="fc" id="L92">        _state.update { it.copy(submitting = true) }</span>
+<span class="fc" id="L93">        viewModelScope.launch {</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">            leave.apply(input(s))</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">                .onSuccess {</span>
+<span class="fc" id="L96">                    sync.requestSync()</span>
+<span class="fc" id="L97">                    messages.send(R.string.msg_leave_sent)</span>
+<span class="fc" id="L98">                    _state.update { it.copy(submitting = false, submitted = true) }</span>
+<span class="fc" id="L99">                }</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">                .onFailure { e -&gt;</span>
+<span class="nc" id="L101">                    messages.send(e.uiText())</span>
+<span class="nc" id="L102">                    _state.update { it.copy(submitting = false) }</span>
+<span class="nc" id="L103">                    revalidate()</span>
+<span class="nc" id="L104">                }</span>
+<span class="fc" id="L105">        }</span>
+<span class="fc" id="L106">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

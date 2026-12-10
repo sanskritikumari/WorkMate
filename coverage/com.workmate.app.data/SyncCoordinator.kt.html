@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SyncCoordinator.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.data</a> &gt; <span class="el_source">SyncCoordinator.kt</span></div><h1>SyncCoordinator.kt</h1><pre class="source lang-java linenums">package com.workmate.app.data
+
+import com.workmate.app.core.network.AppError
+import com.workmate.app.core.network.WorkMateApi
+import com.workmate.app.core.network.apiCall
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.core.work.WorkScheduler
+import com.workmate.app.di.AppScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.YearMonth
+import javax.inject.Inject
+import javax.inject.Singleton
+
+sealed interface SyncOutcome {
+    data object Success : SyncOutcome
+    data object Offline : SyncOutcome
+    data object NotSignedIn : SyncOutcome
+<span class="pc" id="L27">    data class Failed(val message: String) : SyncOutcome</span>
+}
+
+/**
+ * One place that runs a full sync: push local changes first (attendance, then the leave outbox), then
+ * pull fresh data. A mutex makes sure the screen and the background worker never sync at the same time.
+ */
+<span class="fc" id="L34">@Singleton</span>
+<span class="fc" id="L35">class SyncCoordinator @Inject constructor(</span>
+<span class="fc" id="L36">    private val api: WorkMateApi,</span>
+<span class="fc" id="L37">    private val attendance: AttendanceRepository,</span>
+<span class="fc" id="L38">    private val leave: LeaveRepository,</span>
+<span class="fc" id="L39">    private val announcements: AnnouncementRepository,</span>
+<span class="fc" id="L40">    private val team: TeamRepository,</span>
+<span class="fc" id="L41">    private val regularizations: RegularizationRepository,</span>
+<span class="fc" id="L42">    private val expenses: ExpenseRepository,</span>
+<span class="fc" id="L43">    private val directory: DirectoryRepository,</span>
+<span class="fc" id="L44">    private val widgets: com.workmate.app.widget.WidgetRefresher,</span>
+<span class="fc" id="L45">    private val session: SessionStore,</span>
+<span class="fc" id="L46">    private val time: TimeProvider,</span>
+<span class="fc" id="L47">    private val scheduler: WorkScheduler,</span>
+<span class="fc" id="L48">    @AppScope private val scope: CoroutineScope</span>
+) {
+<span class="fc" id="L50">    private val mutex = Mutex()</span>
+<span class="fc" id="L51">    private val _running = MutableStateFlow(false)</span>
+<span class="fc" id="L52">    val running: StateFlow&lt;Boolean&gt; = _running.asStateFlow()</span>
+
+<span class="fc" id="L54">    private val _lastOutcome = MutableStateFlow&lt;SyncOutcome?&gt;(null)</span>
+<span class="pc" id="L55">    val lastOutcome: StateFlow&lt;SyncOutcome?&gt; = _lastOutcome.asStateFlow()</span>
+
+<span class="fc" id="L57">    val pendingChanges: Flow&lt;Int&gt; = combine(</span>
+<span class="fc" id="L58">        attendance.observeUnsyncedCount(), leave.observePendingSyncCount(),</span>
+<span class="fc" id="L59">        regularizations.observePendingSyncCount(), expenses.observePendingSyncCount()</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">    ) { a, b, c, d -&gt; a + b + c + d }</span>
+
+<span class="fc" id="L62">    suspend fun syncAll(): SyncOutcome = mutex.withLock {</span>
+<span class="fc" id="L63">        session.ensureLoaded()</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        val user = session.currentUser() ?: return SyncOutcome.NotSignedIn</span>
+<span class="fc" id="L65">        _running.value = true</span>
+<span class="fc" id="L66">        try {</span>
+<span class="fc" id="L67">            val outcome = run {</span>
+<span class="fc" id="L68">                listOf&lt;suspend () -&gt; Result&lt;*&gt;&gt;(</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                    { attendance.push() },</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">                    { leave.push() },</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                    { regularizations.push() },</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">                    { expenses.push() },</span>
+<span class="pc bpc" id="L73" title="1 of 6 branches missed.">                    { apiCall { api.config() }.onSuccess { session.saveConfig(it) } },</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">                    { leave.pull() },</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">                    { regularizations.pull() },</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">                    { expenses.pull() },</span>
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">                    { attendance.pull(YearMonth.from(time.today())) },</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">                    { announcements.refresh() },</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">                    { directory.refresh() },</span>
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">                    { if (user.isManager) team.refreshPendingCount() else Result.success(Unit) }</span>
+<span class="fc" id="L81">                ).forEach { step -&gt;</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                    step().exceptionOrNull()?.let { e -&gt;</span>
+<span class="pc bpc" id="L83" title="1 of 4 branches missed.">                        return@run if (e is AppError.Offline) SyncOutcome.Offline else SyncOutcome.Failed(e.message ?: &quot;Sync failed&quot;)</span>
+                    }
+<span class="fc" id="L85">                }</span>
+<span class="fc" id="L86">                session.setLastSync(time.now())</span>
+<span class="fc" id="L87">                SyncOutcome.Success</span>
+            }
+<span class="fc" id="L89">            _lastOutcome.value = outcome</span>
+<span class="fc" id="L90">            widgets.refresh()</span>
+<span class="fc" id="L91">            outcome</span>
+        } finally {
+<span class="fc" id="L93">            _running.value = false</span>
+        }
+<span class="fc" id="L95">    }</span>
+
+    /** Sync now in the background; if we're offline, WorkManager retries once the network is back. */
+    fun requestSync() {
+<span class="fc" id="L99">        scope.launch {</span>
+<span class="fc" id="L100">            when (syncAll()) {</span>
+<span class="fc bfc" id="L101" title="All 4 branches covered.">                SyncOutcome.Offline, is SyncOutcome.Failed -&gt; scheduler.enqueueSync()</span>
+                else -&gt; Unit
+            }
+<span class="fc" id="L104">        }</span>
+<span class="fc" id="L105">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

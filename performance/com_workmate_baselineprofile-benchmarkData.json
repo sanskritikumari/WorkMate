@@ -1,0 +1,74 @@
+{
+    "context": {
+        "build": {
+            "brand": "google",
+            "device": "emu64xa",
+            "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys",
+            "model": "sdk_gphone64_x86_64",
+            "version": {
+                "sdk": 34
+            }
+        },
+        "cpuCoreCount": 2,
+        "cpuLocked": false,
+        "cpuMaxFreqHz": 2000,
+        "memTotalBytes": 2595381248,
+        "sustainedPerformanceModeEnabled": false
+    },
+    "benchmarks": [
+        {
+            "name": "startupWithBaselineProfile",
+            "params": {},
+            "className": "com.workmate.baselineprofile.StartupBenchmark",
+            "totalRunTimeNs": 25334409674,
+            "metrics": {
+                "timeToInitialDisplayMs": {
+                    "minimum": 714.706208,
+                    "maximum": 853.281262,
+                    "median": 757.1894090000001,
+                    "runs": [
+                        837.305398,
+                        758.886562,
+                        853.281262,
+                        773.117335,
+                        743.97257,
+                        733.470882,
+                        755.492256,
+                        714.706208
+                    ]
+                }
+            },
+            "sampledMetrics": {},
+            "warmupIterations": 0,
+            "repeatIterations": 8,
+            "thermalThrottleSleepSeconds": 0
+        },
+        {
+            "name": "startupWithoutCompilation",
+            "params": {},
+            "className": "com.workmate.baselineprofile.StartupBenchmark",
+            "totalRunTimeNs": 24630665469,
+            "metrics": {
+                "timeToInitialDisplayMs": {
+                    "minimum": 671.949467,
+                    "maximum": 972.204977,
+                    "median": 784.9475634999999,
+                    "runs": [
+                        972.204977,
+                        671.949467,
+                        875.068557,
+                        768.980148,
+                        746.694139,
+                        781.897176,
+                        913.376063,
+                        787.997951
+                    ]
+                }
+            },
+            "sampledMetrics": {},
+            "warmupIterations": 0,
+            "repeatIterations": 8,
+            "thermalThrottleSleepSeconds": 0
+        }
+    ]
+}

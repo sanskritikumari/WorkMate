@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Daos.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.database</a> &gt; <span class="el_source">Daos.kt</span></div><h1>Daos.kt</h1><pre class="source lang-java linenums">package com.workmate.app.core.database
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface AttendanceDao {
+    @Query(&quot;SELECT * FROM attendance WHERE userId = :userId AND date = :date&quot;)
+    fun observeDay(userId: String, date: String): Flow&lt;AttendanceEntity?&gt;
+
+    @Query(&quot;SELECT * FROM attendance WHERE userId = :userId AND date = :date&quot;)
+    suspend fun day(userId: String, date: String): AttendanceEntity?
+
+    /** Dates are ISO strings, so string comparison is date order. */
+    @Query(&quot;SELECT * FROM attendance WHERE userId = :userId AND date BETWEEN :from AND :to ORDER BY date DESC&quot;)
+    fun observeRange(userId: String, from: String, to: String): Flow&lt;List&lt;AttendanceEntity&gt;&gt;
+
+    @Query(&quot;SELECT * FROM attendance WHERE userId = :userId AND syncState != 'SYNCED'&quot;)
+    suspend fun unsynced(userId: String): List&lt;AttendanceEntity&gt;
+
+    @Query(&quot;SELECT COUNT(*) FROM attendance WHERE userId = :userId AND syncState != 'SYNCED'&quot;)
+    fun observeUnsyncedCount(userId: String): Flow&lt;Int&gt;
+
+    @Upsert suspend fun upsert(entity: AttendanceEntity)
+    @Upsert suspend fun upsertAll(entities: List&lt;AttendanceEntity&gt;)
+
+    @Query(&quot;UPDATE attendance SET syncState = :state WHERE userId = :userId AND date = :date&quot;)
+    suspend fun setSyncState(userId: String, date: String, state: String)
+
+    /** Server copy wins, except for days that still have local changes waiting to be sent. */
+    @Transaction
+<span class="fc" id="L35">    suspend fun mergeFromServer(userId: String, server: List&lt;AttendanceEntity&gt;) {</span>
+<span class="pc" id="L36">        val pending = unsynced(userId).map { it.date }.toSet()</span>
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        upsertAll(server.filter { it.date !in pending })</span>
+<span class="fc" id="L38">    }</span>
+}
+
+@Dao
+interface LeaveDao {
+    @Query(&quot;SELECT * FROM leave_requests WHERE employeeId = :userId ORDER BY fromDate DESC, appliedAt DESC&quot;)
+    fun observeMine(userId: String): Flow&lt;List&lt;LeaveRequestEntity&gt;&gt;
+
+    @Query(&quot;SELECT * FROM leave_requests WHERE employeeId = :userId&quot;)
+    suspend fun mine(userId: String): List&lt;LeaveRequestEntity&gt;
+
+    @Query(&quot;SELECT * FROM leave_requests WHERE id = :id&quot;)
+    suspend fun byId(id: String): LeaveRequestEntity?
+
+    @Query(&quot;SELECT * FROM leave_requests WHERE employeeId = :userId AND pendingAction != 'NONE' AND syncError IS NULL&quot;)
+    suspend fun outbox(userId: String): List&lt;LeaveRequestEntity&gt;
+
+    @Query(&quot;SELECT COUNT(*) FROM leave_requests WHERE employeeId = :userId AND pendingAction != 'NONE'&quot;)
+    fun observePendingCount(userId: String): Flow&lt;Int&gt;
+
+    @Upsert suspend fun upsert(entity: LeaveRequestEntity)
+
+    @Query(&quot;DELETE FROM leave_requests WHERE id = :id&quot;) suspend fun delete(id: String)
+
+    @Query(&quot;DELETE FROM leave_requests WHERE employeeId = :userId AND pendingAction = 'NONE' AND id NOT IN (:keep)&quot;)
+    suspend fun deleteSyncedExcept(userId: String, keep: List&lt;String&gt;)
+
+    /**
+     * Replace the synced part with the server's list; rows with an unsent change (the outbox) are kept.
+     * Returns the rows whose status the server changed (used for &quot;approved / rejected&quot; notifications).
+     */
+    @Transaction
+<span class="fc" id="L70">    suspend fun mergeFromServer(userId: String, server: List&lt;LeaveRequestEntity&gt;): List&lt;Pair&lt;LeaveRequestEntity, LeaveRequestEntity&gt;&gt; {</span>
+<span class="fc" id="L71">        val local = mine(userId).associateBy { it.id }</span>
+<span class="fc" id="L72">        val changed = mutableListOf&lt;Pair&lt;LeaveRequestEntity, LeaveRequestEntity&gt;&gt;()</span>
+<span class="fc" id="L73">        server.forEach { s -&gt;</span>
+<span class="fc" id="L74">            val l = local[s.id]</span>
+<span class="pc bpc" id="L75" title="1 of 4 branches missed.">            if (l != null &amp;&amp; l.pendingAction != PendingAction.NONE.name) {</span>
+                // Local change still unsent. If the manager already decided, a pending CANCEL is moot only when
+                // the server says it is final: keep the server status and let the sync resolve the conflict.
+<span class="nc" id="L78">                return@forEach</span>
+            }
+<span class="fc bfc" id="L80" title="All 4 branches covered.">            if (l != null &amp;&amp; l.status != s.status) changed += l to s</span>
+<span class="fc" id="L81">            upsert(s)</span>
+<span class="fc" id="L82">        }</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        deleteSyncedExcept(userId, server.map { it.id }.ifEmpty { listOf(&quot;&quot;) })</span>
+<span class="fc" id="L84">        return changed</span>
+    }
+}
+
+@Dao
+interface BalanceDao {
+    @Query(&quot;SELECT * FROM leave_balances WHERE userId = :userId ORDER BY type&quot;)
+    fun observe(userId: String): Flow&lt;List&lt;LeaveBalanceEntity&gt;&gt;
+
+    @Query(&quot;SELECT * FROM leave_balances WHERE userId = :userId&quot;)
+    suspend fun get(userId: String): List&lt;LeaveBalanceEntity&gt;
+
+    @Upsert suspend fun upsertAll(items: List&lt;LeaveBalanceEntity&gt;)
+}
+
+@Dao
+interface AnnouncementDao {
+    @Query(&quot;SELECT * FROM announcements ORDER BY pinned DESC, publishedAt DESC&quot;)
+    fun observeAll(): Flow&lt;List&lt;AnnouncementEntity&gt;&gt;
+
+    @Query(&quot;SELECT * FROM announcements WHERE id = :id&quot;) suspend fun byId(id: String): AnnouncementEntity?
+    @Query(&quot;SELECT id FROM announcements WHERE read = 1&quot;) suspend fun readIds(): List&lt;String&gt;
+    @Query(&quot;SELECT COUNT(*) FROM announcements WHERE read = 0&quot;) fun observeUnread(): Flow&lt;Int&gt;
+    @Query(&quot;UPDATE announcements SET read = 1 WHERE id = :id&quot;) suspend fun markRead(id: String)
+    @Query(&quot;DELETE FROM announcements&quot;) suspend fun clear()
+    @Upsert suspend fun upsertAll(items: List&lt;AnnouncementEntity&gt;)
+
+    /** Replace with the server list but remember what the user has already read. */
+    @Transaction
+    suspend fun replaceAll(items: List&lt;AnnouncementEntity&gt;) {
+<span class="fc" id="L114">        val read = readIds().toSet()</span>
+<span class="fc" id="L115">        clear()</span>
+<span class="fc" id="L116">        upsertAll(items.map { it.copy(read = it.id in read) })</span>
+<span class="fc" id="L117">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LockScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.lock</a> &gt; <span class="el_source">LockScreen.kt</span></div><h1>LockScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.lock
+
+import androidx.compose.ui.res.stringResource
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+
+const val LOCK_AUTHENTICATORS = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+
+fun canUseAppLock(activity: android.content.Context): Boolean =
+<span class="nc bnc" id="L33" title="All 2 branches missed.">    BiometricManager.from(activity).canAuthenticate(LOCK_AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS</span>
+
+<span class="nc" id="L35">fun showUnlockPrompt(activity: FragmentActivity, title: String, onSuccess: () -&gt; Unit, onError: (String) -&gt; Unit = {}) {</span>
+<span class="nc" id="L36">    val subtitle = activity.getString(com.workmate.app.R.string.lock_prompt_subtitle)</span>
+<span class="nc" id="L37">    val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {</span>
+<span class="nc" id="L38">        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()</span>
+<span class="nc" id="L39">        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onError(errString.toString())</span>
+    })
+<span class="nc" id="L41">    prompt.authenticate(</span>
+<span class="nc" id="L42">        BiometricPrompt.PromptInfo.Builder()</span>
+<span class="nc" id="L43">            .setTitle(title)</span>
+<span class="nc" id="L44">            .setSubtitle(subtitle)</span>
+<span class="nc" id="L45">            .setAllowedAuthenticators(LOCK_AUTHENTICATORS)</span>
+<span class="nc" id="L46">            .build()</span>
+    )
+<span class="nc" id="L48">}</span>
+
+@Composable
+<span class="nc bnc" id="L51" title="All 18 branches missed.">fun LockScreen(userName: String, onUnlocked: () -&gt; Unit, onSignOut: () -&gt; Unit) {</span>
+<span class="nc" id="L52">    val activity = LocalContext.current as FragmentActivity</span>
+<span class="nc" id="L53">    val unlock = {</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        if (canUseAppLock(activity)) showUnlockPrompt(activity, activity.getString(com.workmate.app.R.string.lock_prompt_title), onUnlocked)</span>
+<span class="nc" id="L55">        else onUnlocked()   // the screen lock was removed from the phone: nothing to verify against</span>
+<span class="nc" id="L56">    }</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">    LaunchedEffect(Unit) { unlock() }</span>
+<span class="nc" id="L58">    Column(</span>
+<span class="nc" id="L59">        Modifier.fillMaxSize().padding(32.dp).testTag(&quot;lock_screen&quot;),</span>
+<span class="nc" id="L60">        horizontalAlignment = Alignment.CenterHorizontally,</span>
+<span class="nc" id="L61">        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)</span>
+    ) {
+<span class="nc" id="L63">        Icon(Icons.Outlined.Fingerprint, null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)</span>
+<span class="nc" id="L64">        Text(stringResource(com.workmate.app.R.string.lock_title), style = MaterialTheme.typography.headlineSmall)</span>
+<span class="nc" id="L65">        Text(stringResource(com.workmate.app.R.string.lock_signed_in_as, userName), color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="nc bnc" id="L66" title="All 8 branches missed.">        Button(onClick = unlock, modifier = Modifier.testTag(&quot;unlock_button&quot;)) { Text(stringResource(com.workmate.app.R.string.lock_unlock)) }</span>
+<span class="nc bnc" id="L67" title="All 8 branches missed.">        TextButton(onClick = onSignOut) { Text(stringResource(com.workmate.app.R.string.lock_sign_out_instead)) }</span>
+<span class="nc" id="L68">    }</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

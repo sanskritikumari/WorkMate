@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfileScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.profile</a> &gt; <span class="el_source">ProfileScreen.kt</span></div><h1>ProfileScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.profile
+
+import com.workmate.app.ui.components.relativeTime
+import androidx.core.os.LocaleListCompat
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.fragment.app.FragmentActivity
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workmate.app.core.security.ThemeMode
+import com.workmate.app.ui.components.SectionCard
+import com.workmate.app.ui.components.ShowMessages
+import com.workmate.app.ui.lock.canUseAppLock
+import com.workmate.app.ui.lock.showUnlockPrompt
+
+@Composable
+<span class="nc bnc" id="L59" title="All 14 branches missed.">fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {</span>
+<span class="nc" id="L60">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L61">    val activity = LocalContext.current as FragmentActivity</span>
+<span class="nc" id="L62">    var confirmLogout by remember { mutableStateOf(false) }</span>
+<span class="nc" id="L63">    var confirmReset by remember { mutableStateOf(false) }</span>
+<span class="nc" id="L64">    ShowMessages(vm.messages.flow)</span>
+<span class="nc bnc" id="L65" title="All 6 branches missed.">    val user = state.user ?: return</span>
+
+<span class="nc" id="L67">    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag(&quot;profile&quot;), verticalArrangement = Arrangement.spacedBy(12.dp)) {</span>
+<span class="nc" id="L68">        Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L69">            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) {</span>
+<span class="nc bnc" id="L70" title="All 6 branches missed.">                Box(contentAlignment = Alignment.Center) {</span>
+<span class="nc" id="L71">                    Text(user.name.split(' ').mapNotNull { it.firstOrNull() }.take(2).joinToString(&quot;&quot;),</span>
+<span class="nc" id="L72">                        style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimary)</span>
+<span class="nc" id="L73">                }</span>
+<span class="nc" id="L74">            }</span>
+<span class="nc" id="L75">            Spacer(Modifier.width(16.dp))</span>
+<span class="nc" id="L76">            Column {</span>
+<span class="nc" id="L77">                Text(user.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag(&quot;profile_name&quot;))</span>
+<span class="nc" id="L78">                Text(&quot;${user.designation} · ${user.id}&quot;, style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L79">                Text(user.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="nc" id="L80">            }</span>
+<span class="nc" id="L81">        }</span>
+<span class="nc" id="L82">        SectionCard(stringResource(R.string.work_details)) {</span>
+<span class="nc bnc" id="L83" title="All 6 branches missed.">            Detail(stringResource(R.string.department), user.department)</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">            Detail(stringResource(R.string.role), stringResource(if (user.isManager) R.string.role_manager else R.string.role_employee))</span>
+<span class="nc bnc" id="L85" title="All 4 branches missed.">            user.managerName?.let { Detail(stringResource(R.string.reports_to), it) }</span>
+<span class="nc" id="L86">        }</span>
+<span class="nc" id="L87">        SectionCard(stringResource(R.string.sync)) {</span>
+<span class="nc bnc" id="L88" title="All 6 branches missed.">            Text(</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">                if (state.pendingChanges &gt; 0) {</span>
+<span class="nc" id="L90">                    LocalContext.current.resources.getQuantityString(R.plurals.changes_waiting, state.pendingChanges, state.pendingChanges)</span>
+<span class="nc" id="L91">                } else {</span>
+<span class="nc" id="L92">                    stringResource(R.string.all_synced)</span>
+                },
+<span class="nc" id="L94">                style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag(&quot;sync_status&quot;)</span>
+            )
+<span class="nc bnc" id="L96" title="All 4 branches missed.">            Text(stringResource(R.string.last_sync, state.settings.lastSync?.let { relativeTime(it) } ?: stringResource(R.string.never)), style = MaterialTheme.typography.bodySmall)</span>
+<span class="nc bnc" id="L97" title="All 4 branches missed.">            OutlinedButton(onClick = vm::syncNow, enabled = !state.syncing, modifier = Modifier.testTag(&quot;sync_now&quot;)) {</span>
+<span class="nc bnc" id="L98" title="All 10 branches missed.">                Icon(Icons.Outlined.Sync, null); Spacer(Modifier.width(8.dp)); Text(stringResource(if (state.syncing) R.string.syncing else R.string.sync_now))</span>
+<span class="nc" id="L99">            }</span>
+<span class="nc" id="L100">        }</span>
+<span class="nc" id="L101">        SectionCard(stringResource(R.string.security_appearance)) {</span>
+<span class="nc bnc" id="L102" title="All 6 branches missed.">            val lockAvailable = remember { canUseAppLock(activity) }</span>
+<span class="nc" id="L103">            SwitchRow(</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                stringResource(R.string.app_lock), stringResource(if (lockAvailable) R.string.app_lock_on else R.string.app_lock_unavailable),</span>
+<span class="nc bnc" id="L105" title="All 4 branches missed.">                checked = state.settings.biometricLock, enabled = lockAvailable || state.settings.biometricLock, tag = &quot;biometric_switch&quot;</span>
+            ) { on -&gt;
+<span class="nc bnc" id="L107" title="All 2 branches missed.">                if (on) showUnlockPrompt(activity, activity.getString(R.string.lock_enable_title), onSuccess = { vm.setBiometric(true) })</span>
+<span class="nc" id="L108">                else vm.setBiometric(false)</span>
+<span class="nc" id="L109">            }</span>
+<span class="nc" id="L110">            HorizontalDivider()</span>
+<span class="nc" id="L111">            Text(stringResource(R.string.theme), style = MaterialTheme.typography.bodyLarge)</span>
+<span class="nc" id="L112">            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L113">                ThemeMode.entries.forEach { t -&gt;</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">                    FilterChip(selected = state.settings.theme == t, onClick = { vm.setTheme(t) },</span>
+<span class="nc bnc" id="L115" title="All 11 branches missed.">                        label = { Text(stringResource(when (t) { ThemeMode.SYSTEM -&gt; R.string.theme_system; ThemeMode.LIGHT -&gt; R.string.theme_light; ThemeMode.DARK -&gt; R.string.theme_dark })) },</span>
+<span class="nc" id="L116">                        modifier = Modifier.testTag(&quot;theme_${t.name}&quot;))</span>
+<span class="nc" id="L117">                }</span>
+<span class="nc" id="L118">            }</span>
+<span class="nc" id="L119">            HorizontalDivider()</span>
+<span class="nc" id="L120">            Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)</span>
+<span class="nc" id="L121">            val current = remember { AppCompatDelegate.getApplicationLocales().toLanguageTags() }</span>
+<span class="nc" id="L122">            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L123">                listOf(&quot;&quot; to stringResource(R.string.language_system), &quot;en&quot; to &quot;English&quot;, &quot;hi&quot; to &quot;हिन्दी&quot;).forEach { (tag, name) -&gt;</span>
+<span class="nc" id="L124">                    FilterChip(selected = current.substringBefore('-') == tag, onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) },</span>
+<span class="nc bnc" id="L125" title="All 12 branches missed.">                        label = { Text(name) }, modifier = Modifier.testTag(&quot;lang_${tag.ifEmpty { &quot;system&quot; }}&quot;))</span>
+<span class="nc" id="L126">                }</span>
+<span class="nc" id="L127">            }</span>
+<span class="nc" id="L128">        }</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">        if (state.demo) {</span>
+<span class="nc" id="L130">            SectionCard(stringResource(R.string.demo_controls), modifier = Modifier.testTag(&quot;demo_controls&quot;)) {</span>
+<span class="nc bnc" id="L131" title="All 6 branches missed.">                Text(stringResource(R.string.demo_intro), style = MaterialTheme.typography.bodySmall)</span>
+<span class="nc" id="L132">                SwitchRow(stringResource(R.string.demo_at_office), stringResource(R.string.demo_at_office_body), state.atOffice, tag = &quot;demo_at_office&quot;,</span>
+<span class="nc" id="L133">                    onChange = vm::setAtOffice)</span>
+<span class="nc" id="L134">                SwitchRow(stringResource(R.string.demo_offline), stringResource(R.string.demo_offline_body), state.offline, tag = &quot;demo_offline&quot;,</span>
+<span class="nc" id="L135">                    onChange = vm::setOffline)</span>
+<span class="nc bnc" id="L136" title="All 10 branches missed.">                TextButton(onClick = { confirmReset = true }, modifier = Modifier.testTag(&quot;demo_reset&quot;)) { Text(stringResource(R.string.demo_reset)) }</span>
+<span class="nc" id="L137">            }</span>
+        }
+<span class="nc" id="L139">        Button(</span>
+<span class="nc bnc" id="L140" title="All 2 branches missed.">            onClick = { if (state.pendingChanges &gt; 0) confirmLogout = true else vm.logout() },</span>
+<span class="nc" id="L141">            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),</span>
+<span class="nc" id="L142">            modifier = Modifier.fillMaxWidth().testTag(&quot;logout&quot;)</span>
+<span class="nc bnc" id="L143" title="All 8 branches missed.">        ) { Icon(Icons.AutoMirrored.Outlined.Logout, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.sign_out)) }</span>
+<span class="nc" id="L144">        Text(stringResource(R.string.version, state.version), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,</span>
+<span class="nc" id="L145">            modifier = Modifier.align(Alignment.CenterHorizontally))</span>
+<span class="nc" id="L146">    }</span>
+
+<span class="nc bnc" id="L148" title="All 2 branches missed.">    if (confirmLogout) AlertDialog(</span>
+<span class="nc" id="L149">        onDismissRequest = { confirmLogout = false },</span>
+<span class="nc bnc" id="L150" title="All 8 branches missed.">        title = { Text(stringResource(R.string.logout_unsynced_title)) },</span>
+<span class="nc bnc" id="L151" title="All 8 branches missed.">        text = { Text(stringResource(R.string.logout_unsynced_body, state.pendingChanges)) },</span>
+<span class="nc bnc" id="L152" title="All 16 branches missed.">        confirmButton = { Button(onClick = { confirmLogout = false; vm.logout() }, modifier = Modifier.testTag(&quot;logout_anyway&quot;)) { Text(stringResource(R.string.logout_anyway)) } },</span>
+<span class="nc bnc" id="L153" title="All 16 branches missed.">        dismissButton = { OutlinedButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.stay_signed_in)) } }</span>
+    )
+<span class="nc bnc" id="L155" title="All 4 branches missed.">    if (confirmReset) AlertDialog(</span>
+<span class="nc" id="L156">        onDismissRequest = { confirmReset = false },</span>
+<span class="nc bnc" id="L157" title="All 8 branches missed.">        title = { Text(stringResource(R.string.reset_title)) },</span>
+<span class="nc bnc" id="L158" title="All 8 branches missed.">        text = { Text(stringResource(R.string.reset_body)) },</span>
+<span class="nc bnc" id="L159" title="All 16 branches missed.">        confirmButton = { Button(onClick = { confirmReset = false; vm.resetDemo() }) { Text(stringResource(R.string.reset)) } },</span>
+<span class="nc bnc" id="L160" title="All 16 branches missed.">        dismissButton = { OutlinedButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) } }</span>
+    )
+<span class="nc bnc" id="L162" title="All 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L165" title="All 14 branches missed.">private fun Detail(label: String, value: String) {</span>
+<span class="nc" id="L166">    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {</span>
+<span class="nc" id="L167">        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))</span>
+<span class="nc" id="L168">        Text(value, style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L169">    }</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">}</span>
+
+/** The whole row is one switch for TalkBack (&quot;App lock, switch, off&quot;) and one big touch target. */
+@Composable
+<span class="nc bnc" id="L174" title="All 44 branches missed.">private fun SwitchRow(title: String, subtitle: String, checked: Boolean, enabled: Boolean = true, tag: String, onChange: (Boolean) -&gt; Unit) {</span>
+<span class="nc" id="L175">    Row(</span>
+<span class="nc" id="L176">        verticalAlignment = Alignment.CenterVertically,</span>
+<span class="nc" id="L177">        modifier = Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).testTag(tag)</span>
+    ) {
+<span class="nc" id="L179">        Column(Modifier.weight(1f).padding(end = 12.dp)) {</span>
+<span class="nc" id="L180">            Text(title, style = MaterialTheme.typography.bodyLarge)</span>
+<span class="nc" id="L181">            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="nc" id="L182">        }</span>
+<span class="nc" id="L183">        Switch(checked = checked, onCheckedChange = null, enabled = enabled)</span>
+<span class="nc" id="L184">    }</span>
+<span class="nc bnc" id="L185" title="All 2 branches missed.">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

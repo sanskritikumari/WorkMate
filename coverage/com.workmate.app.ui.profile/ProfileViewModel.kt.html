@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfileViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.profile</a> &gt; <span class="el_source">ProfileViewModel.kt</span></div><h1>ProfileViewModel.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.profile
+
+import com.workmate.app.R
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.BuildConfig
+import com.workmate.app.core.model.User
+import com.workmate.app.core.security.AppSettings
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.security.ThemeMode
+import com.workmate.app.core.util.DemoControls
+import com.workmate.app.core.util.DevSettings
+import com.workmate.app.data.AuthRepository
+import com.workmate.app.data.SyncCoordinator
+import com.workmate.app.data.SyncOutcome
+import com.workmate.app.ui.components.MessageQueue
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+<span class="nc" id="L25">data class ProfileUiState(</span>
+<span class="nc" id="L26">    val user: User? = null,</span>
+<span class="nc" id="L27">    val settings: AppSettings = AppSettings(),</span>
+<span class="nc" id="L28">    val pendingChanges: Int = 0,</span>
+<span class="nc" id="L29">    val syncing: Boolean = false,</span>
+<span class="nc" id="L30">    val demo: Boolean = false,</span>
+<span class="nc" id="L31">    val atOffice: Boolean = true,</span>
+<span class="nc" id="L32">    val offline: Boolean = false,</span>
+<span class="nc" id="L33">    val version: String = BuildConfig.VERSION_NAME</span>
+<span class="nc" id="L34">)</span>
+
+@HiltViewModel
+<span class="nc" id="L37">class ProfileViewModel @Inject constructor(</span>
+<span class="nc" id="L38">    private val session: SessionStore,</span>
+<span class="nc" id="L39">    private val auth: AuthRepository,</span>
+<span class="nc" id="L40">    private val sync: SyncCoordinator,</span>
+<span class="nc" id="L41">    private val dev: DevSettings,</span>
+<span class="nc" id="L42">    private val demoControls: DemoControls</span>
+<span class="nc" id="L43">) : ViewModel() {</span>
+<span class="nc" id="L44">    val messages = MessageQueue()</span>
+
+<span class="nc" id="L46">    val state: StateFlow&lt;ProfileUiState&gt; = combine(</span>
+<span class="nc bnc" id="L47" title="All 6 branches missed.">        combine(session.session, session.settings, sync.pendingChanges, sync.running) { s, st, p, r -&gt; ProfileUiState(s?.user, st, p, r) },</span>
+<span class="nc" id="L48">        dev.atOffice, dev.offline</span>
+<span class="nc bnc" id="L49" title="All 6 branches missed.">    ) { base, atOffice, offline -&gt; base.copy(demo = demoControls.available, atOffice = atOffice, offline = offline) }</span>
+<span class="nc" id="L50">        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())</span>
+
+<span class="nc" id="L52">    fun setBiometric(enabled: Boolean) = viewModelScope.launch {</span>
+<span class="nc" id="L53">        session.setBiometricLock(enabled)</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        messages.send(if (enabled) R.string.msg_lock_on else R.string.msg_lock_off)</span>
+<span class="nc" id="L55">    }</span>
+
+<span class="nc" id="L57">    fun setTheme(t: ThemeMode) = viewModelScope.launch { session.setTheme(t) }</span>
+
+<span class="nc" id="L59">    fun syncNow() = viewModelScope.launch {</span>
+<span class="nc" id="L60">        when (val r = sync.syncAll()) {</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">            SyncOutcome.Success -&gt; messages.send(R.string.msg_up_to_date)</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">            SyncOutcome.Offline -&gt; messages.send(R.string.msg_sync_offline)</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            is SyncOutcome.Failed -&gt; messages.send(r.message)</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">            SyncOutcome.NotSignedIn -&gt; messages.send(R.string.error_session)</span>
+        }
+<span class="nc" id="L66">    }</span>
+
+<span class="nc" id="L68">    fun setAtOffice(v: Boolean) { dev.atOffice.value = v }</span>
+
+    fun setOffline(v: Boolean) {
+<span class="nc" id="L71">        dev.offline.value = v</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (!v) sync.requestSync()                // back online: send what was saved</span>
+<span class="nc" id="L73">    }</span>
+
+<span class="nc" id="L75">    fun resetDemo() = viewModelScope.launch {</span>
+<span class="nc" id="L76">        dev.offline.value = false</span>
+<span class="nc" id="L77">        demoControls.resetDemoData()</span>
+<span class="nc" id="L78">        auth.logout()</span>
+<span class="nc" id="L79">    }</span>
+
+<span class="nc" id="L81">    fun logout() = viewModelScope.launch { auth.logout() }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

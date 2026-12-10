@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HomeScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.home</a> &gt; <span class="el_source">HomeScreen.kt</span></div><h1>HomeScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.home
+
+import com.workmate.app.ui.components.relativeTime
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EditCalendar
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.GppMaybe
+import androidx.compose.material.icons.outlined.HowToReg
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workmate.app.R
+import com.workmate.app.core.model.AttendanceRecord
+import com.workmate.app.core.model.LeaveBalance
+import com.workmate.app.core.model.WorkMode
+import com.workmate.app.core.rules.AttendanceRules
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.LeaveStatusPill
+import com.workmate.app.ui.components.OfflineBanner
+import com.workmate.app.ui.components.SectionCard
+import com.workmate.app.ui.components.ShowMessages
+import com.workmate.app.ui.components.SyncPill
+import com.workmate.app.ui.components.label
+import com.workmate.app.ui.theme.LocalStatusColors
+import com.workmate.app.ui.theme.NumberStyle
+
+/** Where Home's quick actions and cards can take the user. */
+<span class="pc" id="L83">data class HomeNavigation(</span>
+<span class="pc" id="L84">    val openLeave: () -&gt; Unit = {},</span>
+<span class="pc" id="L85">    val applyLeave: () -&gt; Unit = {},</span>
+<span class="pc" id="L86">    val openTeam: () -&gt; Unit = {},</span>
+<span class="pc" id="L87">    val openNews: (String?) -&gt; Unit = {},</span>
+<span class="pc" id="L88">    val openExpenses: () -&gt; Unit = {},</span>
+<span class="pc" id="L89">    val openDirectory: () -&gt; Unit = {},</span>
+<span class="pc" id="L90">    val openCalendar: () -&gt; Unit = {},</span>
+<span class="pc" id="L91">    val openAttendance: () -&gt; Unit = {}</span>
+<span class="nc" id="L92">)</span>
+
+@Composable
+fun HomeScreen(
+    nav: HomeNavigation,
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">    startCheckIn: Boolean = false,</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">    onCheckInStarted: () -&gt; Unit = {},</span>
+<span class="fc" id="L99">    vm: HomeViewModel = hiltViewModel()</span>
+<span class="pc bpc" id="L100" title="16 of 32 branches missed.">) {</span>
+<span class="fc" id="L101">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="fc" id="L102">    val step by vm.step.collectAsStateWithLifecycle()</span>
+<span class="fc" id="L103">    ShowMessages(vm.messages.flow)</span>
+
+    // Location is asked for only when the user taps &quot;Check in&quot;. Denied → they can still check in as remote.
+<span class="pc" id="L106">    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.startCheckIn() }</span>
+<span class="pc" id="L107">    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }</span>
+<span class="fc" id="L108">    var askedNotifications by rememberSaveable { mutableStateOf(false) }</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">    LaunchedEffect(Unit) {</span>
+<span class="pc bpc" id="L110" title="1 of 4 branches missed.">        if (Build.VERSION.SDK_INT &gt;= 33 &amp;&amp; !askedNotifications) {</span>
+<span class="fc" id="L111">            askedNotifications = true</span>
+<span class="fc" id="L112">            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)</span>
+        }
+<span class="fc" id="L114">    }</span>
+<span class="fc" id="L115">    val checkIn = {</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (vm.hasLocationPermission()) vm.startCheckIn()</span>
+<span class="nc" id="L117">        else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))</span>
+<span class="nc" id="L118">    }</span>
+    // Arrived from the widget away from the office: continue straight into the check-in step
+<span class="pc bpc" id="L120" title="1 of 6 branches missed.">    LaunchedEffect(startCheckIn, state.user) {</span>
+<span class="pc bpc" id="L121" title="5 of 6 branches missed.">        if (startCheckIn &amp;&amp; state.user != null) { onCheckInStarted(); if (state.today == null) checkIn() }</span>
+<span class="fc" id="L122">    }</span>
+
+<span class="pc bpc" id="L124" title="2 of 6 branches missed.">    val user = state.user ?: return</span>
+<span class="fc" id="L125">    val local = state.now.atZone(java.time.ZoneId.systemDefault())</span>
+<span class="fc" id="L126">    val greeting = when (local.hour) {</span>
+<span class="pc bpc" id="L127" title="3 of 6 branches missed.">        in 5..11 -&gt; R.string.greeting_morning</span>
+<span class="nc bnc" id="L128" title="All 6 branches missed.">        in 12..16 -&gt; R.string.greeting_afternoon</span>
+<span class="nc" id="L129">        else -&gt; R.string.greeting_evening</span>
+    }
+<span class="fc" id="L131">    LazyColumn(</span>
+<span class="fc" id="L132">        Modifier.fillMaxSize().testTag(&quot;home_list&quot;),</span>
+<span class="fc" id="L133">        contentPadding = PaddingValues(16.dp),</span>
+<span class="fc" id="L134">        verticalArrangement = Arrangement.spacedBy(12.dp)</span>
+    ) {
+<span class="fc" id="L136">        item {</span>
+<span class="pc bpc" id="L137" title="4 of 6 branches missed.">            Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L138">                Column(Modifier.weight(1f)) {</span>
+<span class="fc" id="L139">                    Text(stringResource(greeting, user.firstName), style = MaterialTheme.typography.headlineSmall,</span>
+<span class="fc" id="L140">                        modifier = Modifier.semantics { heading() }.testTag(&quot;greeting&quot;))</span>
+<span class="fc" id="L141">                    Text(&quot;${Format.day(local.toLocalDate())} · ${user.designation}&quot;, style = MaterialTheme.typography.bodyMedium,</span>
+<span class="fc" id="L142">                        color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L143">                }</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">                if (state.syncing) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)</span>
+<span class="pc bpc" id="L145" title="3 of 8 branches missed.">                else IconButton(onClick = vm::refresh, modifier = Modifier.testTag(&quot;refresh&quot;)) { Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh)) }</span>
+<span class="pc" id="L146">            }</span>
+<span class="fc" id="L147">        }</span>
+<span class="pc bpc" id="L148" title="9 of 10 branches missed.">        if (vm.rooted) item { RootedWarning() }</span>
+<span class="pc bpc" id="L149" title="5 of 8 branches missed.">        item { OfflineBanner(state.pendingChanges) }</span>
+<span class="pc bpc" id="L150" title="5 of 8 branches missed.">        item { TodayCard(state.today, state, step, onCheckIn = checkIn, onCheckOut = vm::checkOut) }</span>
+<span class="pc bpc" id="L151" title="5 of 8 branches missed.">        item { QuickActions(nav) }</span>
+<span class="pc bpc" id="L152" title="1 of 4 branches missed.">        if (user.isManager &amp;&amp; state.approvals &gt; 0) {</span>
+<span class="fc" id="L153">            item {</span>
+<span class="pc bpc" id="L154" title="5 of 8 branches missed.">                Surface(</span>
+<span class="fc" id="L155">                    color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(20.dp),</span>
+<span class="fc" id="L156">                    modifier = Modifier.fillMaxWidth().clickable(onClick = nav.openTeam).testTag(&quot;approvals_card&quot;)</span>
+<span class="fc" id="L157">                ) {</span>
+<span class="pc bpc" id="L158" title="2 of 6 branches missed.">                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L159">                        Icon(Icons.Outlined.HowToReg, null)</span>
+<span class="fc" id="L160">                        Spacer(Modifier.width(12.dp))</span>
+<span class="fc" id="L161">                        Column(Modifier.weight(1f)) {</span>
+<span class="fc" id="L162">                            Text(LocalContext.current.resources.getQuantityString(R.plurals.requests_to_review, state.approvals, state.approvals),</span>
+<span class="fc" id="L163">                                style = MaterialTheme.typography.titleMedium)</span>
+<span class="fc" id="L164">                            Text(stringResource(R.string.approvals_hint), style = MaterialTheme.typography.bodySmall)</span>
+<span class="fc" id="L165">                        }</span>
+<span class="pc bpc" id="L166" title="3 of 8 branches missed.">                        TextButton(onClick = nav.openTeam) { Text(stringResource(R.string.review)) }</span>
+<span class="pc" id="L167">                    }</span>
+<span class="pc" id="L168">                }</span>
+<span class="fc" id="L169">            }</span>
+        }
+<span class="fc" id="L171">        item {</span>
+<span class="pc bpc" id="L172" title="5 of 8 branches missed.">            SectionCard(stringResource(R.string.leave_balance), action = {</span>
+<span class="pc bpc" id="L173" title="8 of 16 branches missed.">                TextButton(onClick = nav.applyLeave, modifier = Modifier.testTag(&quot;home_apply_leave&quot;)) { Text(stringResource(R.string.apply)) }</span>
+<span class="fc" id="L174">            }) {</span>
+<span class="pc bpc" id="L175" title="5 of 8 branches missed.">                if (state.balances.isEmpty()) Text(stringResource(R.string.balances_after_sync), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="fc" id="L176">                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {</span>
+<span class="fc" id="L177">                    state.balances.forEach { BalanceTile(it, Modifier.weight(1f).clickable(onClick = nav.openLeave)) }</span>
+<span class="fc" id="L178">                }</span>
+<span class="pc bpc" id="L179" title="2 of 4 branches missed.">                state.upcomingLeave?.let { l -&gt;</span>
+<span class="nc" id="L180">                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {</span>
+<span class="nc" id="L181">                        Icon(Icons.Outlined.EventAvailable, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)</span>
+<span class="nc" id="L182">                        Spacer(Modifier.width(8.dp))</span>
+<span class="nc" id="L183">                        Text(stringResource(R.string.next_leave, label(l.type), Format.range(l.from, l.to)),</span>
+<span class="nc" id="L184">                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))</span>
+<span class="nc" id="L185">                        LeaveStatusPill(l.status)</span>
+<span class="nc" id="L186">                    }</span>
+<span class="nc" id="L187">                }</span>
+<span class="pc" id="L188">            }</span>
+<span class="fc" id="L189">        }</span>
+<span class="fc" id="L190">        item {</span>
+<span class="pc bpc" id="L191" title="13 of 24 branches missed.">            SectionCard(stringResource(R.string.announcements), action = { TextButton(onClick = { nav.openNews(null) }) { Text(stringResource(R.string.see_all)) } }) {</span>
+<span class="pc bpc" id="L192" title="5 of 8 branches missed.">                if (state.announcements.isEmpty()) Text(stringResource(R.string.no_announcements), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="fc" id="L193">                val unread = stringResource(R.string.unread)</span>
+<span class="fc" id="L194">                state.announcements.forEach { (a, read) -&gt;</span>
+<span class="fc" id="L195">                    Row(</span>
+<span class="pc" id="L196">                        Modifier.fillMaxWidth().clickable { nav.openNews(a.id) }.padding(vertical = 6.dp),</span>
+<span class="fc" id="L197">                        verticalAlignment = Alignment.CenterVertically</span>
+                    ) {
+<span class="fc" id="L199">                        Icon(Icons.Outlined.Campaign, null, tint = MaterialTheme.colorScheme.secondary)</span>
+<span class="fc" id="L200">                        Spacer(Modifier.width(12.dp))</span>
+<span class="fc" id="L201">                        Column(Modifier.weight(1f)) {</span>
+<span class="fc" id="L202">                            Text(a.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)</span>
+<span class="fc" id="L203">                            Text(&quot;${a.author} · ${relativeTime(a.publishedAt, state.now)}&quot;, style = MaterialTheme.typography.bodySmall,</span>
+<span class="fc" id="L204">                                color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L205">                        }</span>
+<span class="pc bpc" id="L206" title="1 of 2 branches missed.">                        if (!read) Box(Modifier.size(8.dp).semantics { contentDescription = unread }) {</span>
+<span class="pc bpc" id="L207" title="3 of 8 branches missed.">                            Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, modifier = Modifier.fillMaxSize()) {}</span>
+<span class="fc" id="L208">                        }</span>
+<span class="fc" id="L209">                    }</span>
+<span class="pc" id="L210">                }</span>
+<span class="pc" id="L211">            }</span>
+<span class="fc" id="L212">        }</span>
+<span class="fc" id="L213">    }</span>
+
+<span class="pc bpc" id="L215" title="3 of 6 branches missed.">    (step as? CheckInStep.NeedsNote)?.let { s -&gt; RemoteNoteDialog(s, onConfirm = vm::confirmRemote, onDismiss = vm::cancelCheckIn) }</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L219" title="All 6 branches missed.">private fun RootedWarning() {</span>
+<span class="nc bnc" id="L220" title="All 2 branches missed.">    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer,</span>
+<span class="pc" id="L221">        shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag(&quot;rooted_warning&quot;)) {</span>
+<span class="nc bnc" id="L222" title="All 6 branches missed.">        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L223">            Icon(Icons.Outlined.GppMaybe, null)</span>
+<span class="nc" id="L224">            Spacer(Modifier.width(10.dp))</span>
+<span class="nc" id="L225">            Text(stringResource(R.string.rooted_warning), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L226">        }</span>
+<span class="nc" id="L227">    }</span>
+<span class="nc bnc" id="L228" title="All 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L231" title="6 of 10 branches missed.">private fun QuickActions(nav: HomeNavigation) {</span>
+<span class="fc" id="L232">    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().testTag(&quot;quick_actions&quot;)) {</span>
+<span class="fc" id="L233">        QuickAction(Icons.Outlined.ReceiptLong, stringResource(R.string.qa_expenses), &quot;qa_expenses&quot;, nav.openExpenses, Modifier.weight(1f))</span>
+<span class="fc" id="L234">        QuickAction(Icons.Outlined.EditCalendar, stringResource(R.string.qa_fix_attendance), &quot;qa_fix&quot;, nav.openAttendance, Modifier.weight(1f))</span>
+<span class="fc" id="L235">        QuickAction(Icons.Outlined.CalendarMonth, stringResource(R.string.qa_calendar), &quot;qa_calendar&quot;, nav.openCalendar, Modifier.weight(1f))</span>
+<span class="fc" id="L236">        QuickAction(Icons.Outlined.Badge, stringResource(R.string.qa_directory), &quot;qa_directory&quot;, nav.openDirectory, Modifier.weight(1f))</span>
+<span class="fc" id="L237">    }</span>
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L241" title="12 of 26 branches missed.">private fun QuickAction(icon: ImageVector, text: String, tag: String, onClick: () -&gt; Unit, modifier: Modifier) {</span>
+<span class="pc bpc" id="L242" title="1 of 2 branches missed.">    Surface(</span>
+<span class="fc" id="L243">        onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp),</span>
+<span class="fc" id="L244">        modifier = modifier.testTag(tag)</span>
+<span class="fc" id="L245">    ) {</span>
+<span class="pc bpc" id="L246" title="2 of 6 branches missed.">        Column(Modifier.padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {</span>
+<span class="fc" id="L247">            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)</span>
+<span class="fc" id="L248">            Spacer(Modifier.size(4.dp))</span>
+<span class="fc" id="L249">            Text(text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)</span>
+<span class="pc" id="L250">        }</span>
+<span class="fc" id="L251">    }</span>
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L255" title="1 of 2 branches missed.">private fun TodayCard(record: AttendanceRecord?, nowState: HomeUiState, step: CheckInStep, onCheckIn: () -&gt; Unit, onCheckOut: () -&gt; Unit) {</span>
+<span class="pc bpc" id="L256" title="2 of 4 branches missed.">    SectionCard(stringResource(R.string.today), modifier = Modifier.testTag(&quot;today_card&quot;)) {</span>
+<span class="pc bpc" id="L257" title="5 of 8 branches missed.">        nowState.holidayName?.let { Text(stringResource(R.string.holiday_note, it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary) }</span>
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">        if (nowState.weekend) Text(stringResource(R.string.weekend_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)</span>
+<span class="fc" id="L259">        when {</span>
+<span class="pc bpc" id="L260" title="1 of 2 branches missed.">            record == null -&gt; {</span>
+<span class="fc" id="L261">                Text(stringResource(R.string.not_checked_in), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag(&quot;today_status&quot;))</span>
+<span class="pc bpc" id="L262" title="1 of 2 branches missed.">                nowState.officeName?.let {</span>
+<span class="fc" id="L263">                    Text(stringResource(R.string.office_label, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L264">                }</span>
+<span class="pc bpc" id="L265" title="2 of 4 branches missed.">                val busy = step == CheckInStep.Locating || step == CheckInStep.Saving</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">                Button(onClick = onCheckIn, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag(&quot;checkin_button&quot;)) {</span>
+<span class="pc bpc" id="L267" title="3 of 8 branches missed.">                    if (busy) {</span>
+<span class="nc" id="L268">                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp))</span>
+<span class="fc" id="L269">                    } else {</span>
+<span class="fc" id="L270">                        Icon(Icons.AutoMirrored.Outlined.Login, null); Spacer(Modifier.width(8.dp))</span>
+                    }
+<span class="pc bpc" id="L272" title="2 of 4 branches missed.">                    Text(stringResource(if (step == CheckInStep.Locating) R.string.finding_location else R.string.check_in))</span>
+<span class="fc" id="L273">                }</span>
+            }
+<span class="pc bpc" id="L275" title="1 of 2 branches missed.">            else -&gt; {</span>
+<span class="nc" id="L276">                val worked = AttendanceRules.hoursWorked(record, nowState.now)</span>
+<span class="nc" id="L277">                Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L278">                    Column(Modifier.weight(1f)) {</span>
+<span class="nc" id="L279">                        val out = record.checkOut</span>
+<span class="nc" id="L280">                        Text(</span>
+<span class="nc bnc" id="L281" title="All 2 branches missed.">                            if (out == null) stringResource(R.string.checked_in_at, Format.time(record.checkIn))</span>
+<span class="nc" id="L282">                            else stringResource(R.string.time_range, Format.time(record.checkIn), Format.time(out)),</span>
+<span class="nc" id="L283">                            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag(&quot;today_status&quot;)</span>
+                        )
+<span class="nc" id="L285">                        val meters = record.distanceMeters</span>
+<span class="nc bnc" id="L286" title="All 4 branches missed.">                        val distance = if (record.mode == WorkMode.OFFICE &amp;&amp; meters != null) &quot; · &quot; + stringResource(R.string.m_from_office, meters) else &quot;&quot;</span>
+<span class="nc" id="L287">                        Text(</span>
+<span class="nc bnc" id="L288" title="All 4 branches missed.">                            label(record.mode) + distance + if (record.note.isNotBlank()) &quot; · ${record.note}&quot; else &quot;&quot;,</span>
+<span class="nc" id="L289">                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,</span>
+<span class="nc" id="L290">                            modifier = Modifier.testTag(&quot;today_detail&quot;)</span>
+                        )
+<span class="nc" id="L292">                    }</span>
+<span class="nc" id="L293">                    Column(horizontalAlignment = Alignment.End) {</span>
+<span class="nc" id="L294">                        Text(Format.hours(worked), style = NumberStyle, modifier = Modifier.testTag(&quot;hours_worked&quot;))</span>
+<span class="nc bnc" id="L295" title="All 2 branches missed.">                        Text(stringResource(if (record.checkOut == null) R.string.so_far else R.string.worked), style = MaterialTheme.typography.bodySmall)</span>
+<span class="nc" id="L296">                    }</span>
+<span class="nc" id="L297">                }</span>
+<span class="nc" id="L298">                SyncPill(record.syncState)</span>
+<span class="nc bnc" id="L299" title="All 2 branches missed.">                if (record.checkOut == null) {</span>
+<span class="pc" id="L300">                    FilledTonalButton(onClick = onCheckOut, modifier = Modifier.fillMaxWidth().testTag(&quot;checkout_button&quot;)) {</span>
+<span class="nc bnc" id="L301" title="All 8 branches missed.">                        Icon(Icons.AutoMirrored.Outlined.Logout, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.check_out))</span>
+<span class="nc" id="L302">                    }</span>
+<span class="nc" id="L303">                } else {</span>
+<span class="nc" id="L304">                    Text(stringResource(R.string.day_complete), style = MaterialTheme.typography.bodyMedium, color = LocalStatusColors.current.onSuccess,</span>
+<span class="nc" id="L305">                        modifier = Modifier.testTag(&quot;day_complete&quot;))</span>
+                }
+            }
+<span class="nc" id="L308">        }</span>
+<span class="fc" id="L309">    }</span>
+<span class="fc" id="L310">}</span>
+
+@Composable
+<span class="pc bpc" id="L313" title="2 of 4 branches missed.">private fun BalanceTile(b: LeaveBalance, modifier: Modifier = Modifier) {</span>
+<span class="pc bpc" id="L314" title="2 of 4 branches missed.">    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), modifier = modifier.testTag(&quot;balance_${b.type.name}&quot;)) {</span>
+<span class="pc bpc" id="L315" title="2 of 6 branches missed.">        Column(Modifier.padding(12.dp).semantics(mergeDescendants = true) {}) {</span>
+<span class="fc" id="L316">            Text(Format.number(b.available), style = NumberStyle)</span>
+<span class="fc" id="L317">            Text(stringResource(R.string.left_of, label(b.type)), style = MaterialTheme.typography.bodySmall)</span>
+<span class="fc" id="L318">            Text(stringResource(R.string.of_total, Format.number(b.total)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="pc" id="L319">        }</span>
+<span class="fc" id="L320">    }</span>
+<span class="fc" id="L321">}</span>
+
+@Composable
+<span class="nc bnc" id="L324" title="All 2 branches missed.">private fun RemoteNoteDialog(step: CheckInStep.NeedsNote, onConfirm: (String) -&gt; Unit, onDismiss: () -&gt; Unit) {</span>
+<span class="nc" id="L325">    var note by rememberSaveable { mutableStateOf(&quot;&quot;) }</span>
+<span class="nc bnc" id="L326" title="All 4 branches missed.">    AlertDialog(</span>
+<span class="nc" id="L327">        onDismissRequest = onDismiss,</span>
+<span class="pc bnc" id="L328" title="All 8 branches missed.">        title = { Text(stringResource(R.string.remote_title)) },</span>
+<span class="nc" id="L329">        text = {</span>
+<span class="nc bnc" id="L330" title="All 6 branches missed.">            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc bnc" id="L331" title="All 4 branches missed.">                Text(step.geo.distanceMeters?.let { stringResource(R.string.remote_far, Format.number(it / 1000.0)) } ?: stringResource(R.string.remote_unknown))</span>
+<span class="nc" id="L332">                OutlinedTextField(</span>
+<span class="pc bnc" id="L333" title="All 8 branches missed.">                    value = note, onValueChange = { note = it.take(120) }, label = { Text(stringResource(R.string.note)) },</span>
+<span class="pc bnc" id="L334" title="All 8 branches missed.">                    placeholder = { Text(stringResource(R.string.remote_note_hint)) }, singleLine = true,</span>
+<span class="nc" id="L335">                    modifier = Modifier.fillMaxWidth().testTag(&quot;remote_note_field&quot;)</span>
+                )
+<span class="nc" id="L337">            }</span>
+<span class="nc" id="L338">        },</span>
+<span class="nc" id="L339">        confirmButton = {</span>
+<span class="pc bnc" id="L340" title="All 18 branches missed.">            Button(onClick = { onConfirm(note) }, enabled = note.isNotBlank(), modifier = Modifier.testTag(&quot;remote_confirm&quot;)) { Text(stringResource(R.string.remote_confirm)) }</span>
+<span class="nc" id="L341">        },</span>
+<span class="pc bnc" id="L342" title="All 16 branches missed.">        dismissButton = { OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }</span>
+    )
+<span class="nc" id="L344">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

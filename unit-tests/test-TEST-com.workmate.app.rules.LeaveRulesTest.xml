@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.rules.LeaveRulesTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:10" hostname="runnervm5g69j" time="0.058">
+  <properties/>
+  <testcase name="only weekend selected means no working days" classname="com.workmate.app.rules.LeaveRulesTest" time="0.003"/>
+  <testcase name="half day on a weekend is zero" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="sick leave may be backdated up to 7 days but not 8" classname="com.workmate.app.rules.LeaveRulesTest" time="0.001"/>
+  <testcase name="weekdays count, weekends do not" classname="com.workmate.app.rules.LeaveRulesTest" time="0.001"/>
+  <testcase name="public holiday is not a working day" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="reason must have at least 5 characters ignoring spaces" classname="com.workmate.app.rules.LeaveRulesTest" time="0.002"/>
+  <testcase name="editing a request ignores itself for overlap" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="half day counts 0_5 and end before start counts 0" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="balances count approved as used and pending as reserved" classname="com.workmate.app.rules.LeaveRulesTest" time="0.017"/>
+  <testcase name="every error has a readable message" classname="com.workmate.app.rules.LeaveRulesTest" time="0.027"/>
+  <testcase name="casual leave cannot start in the past" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="casual leave longer than 3 working days is refused" classname="com.workmate.app.rules.LeaveRulesTest" time="0.001"/>
+  <testcase name="overlap with pending or approved leave is refused, cancelled and rejected are ignored" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="end before start is the only error reported" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="valid casual leave has no errors" classname="com.workmate.app.rules.LeaveRulesTest" time="0.001"/>
+  <testcase name="half day must be a single date" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="earned leave needs 3 days notice" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="ranges overlap including touching edges" classname="com.workmate.app.rules.LeaveRulesTest" time="0.0"/>
+  <testcase name="insufficient balance includes pending days" classname="com.workmate.app.rules.LeaveRulesTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

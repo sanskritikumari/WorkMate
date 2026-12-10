@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.rules.AttendanceRulesTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:10" hostname="runnervm5g69j" time="0.266">
+  <properties/>
+  <testcase name="reminder only on working days without attendance or leave" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.107"/>
+  <testcase name="check-in and check-out are allowed once each" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.0"/>
+  <testcase name="no location fix means remote with unknown distance" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.001"/>
+  <testcase name="haversine distance matches a known value" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.001"/>
+  <testcase name="month summary counts present, late, leave and absent" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.139"/>
+  <testcase name="half day leave counts half" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.003"/>
+  <testcase name="inside the radius is office, outside is remote" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.007"/>
+  <testcase name="late only after the grace period" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.0"/>
+  <testcase name="summary of an empty past month marks every working day absent" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.001"/>
+  <testcase name="hours worked for a finished and a running day" classname="com.workmate.app.rules.AttendanceRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RegularizeScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.attendance</a> &gt; <span class="el_source">RegularizeScreen.kt</span></div><h1>RegularizeScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.attendance
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.R
+import com.workmate.app.core.rules.LeaveRules
+import com.workmate.app.core.rules.RegularizationError
+import com.workmate.app.core.rules.RegularizationInput
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.AttendanceRepository
+import com.workmate.app.data.RegularizationRepository
+import com.workmate.app.data.SyncCoordinator
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.LoadingButton
+import com.workmate.app.ui.components.MessageQueue
+import com.workmate.app.ui.components.SectionCard
+import com.workmate.app.ui.components.ShowMessages
+import com.workmate.app.ui.components.uiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import javax.inject.Inject
+
+<span class="nc" id="L78">data class RegularizeUiState(</span>
+<span class="nc" id="L79">    val date: LocalDate,</span>
+<span class="nc" id="L80">    val checkIn: LocalTime = LocalTime.of(9, 30),</span>
+<span class="nc" id="L81">    val checkOut: LocalTime = LocalTime.of(18, 0),</span>
+<span class="nc" id="L82">    val reason: String = &quot;&quot;,</span>
+<span class="nc" id="L83">    val recorded: String? = null,                 // what is on record for that day, if anything</span>
+<span class="nc" id="L84">    val errors: List&lt;RegularizationError&gt; = emptyList(),</span>
+<span class="nc" id="L85">    val showAllErrors: Boolean = false,</span>
+<span class="nc" id="L86">    val submitting: Boolean = false,</span>
+<span class="nc" id="L87">    val submitted: Boolean = false</span>
+) {
+<span class="nc bnc" id="L89" title="All 8 branches missed.">    val visibleErrors get() = errors.filter { showAllErrors || it != RegularizationError.ReasonTooShort || reason.isNotEmpty() }</span>
+<span class="nc" id="L90">}</span>
+
+@HiltViewModel
+<span class="nc" id="L93">class RegularizeViewModel @Inject constructor(</span>
+    savedState: SavedStateHandle,
+<span class="nc" id="L95">    private val repo: RegularizationRepository,</span>
+<span class="nc" id="L96">    private val attendance: AttendanceRepository,</span>
+<span class="nc" id="L97">    private val sync: SyncCoordinator,</span>
+<span class="nc" id="L98">    private val session: SessionStore,</span>
+<span class="nc" id="L99">    private val time: TimeProvider</span>
+<span class="nc" id="L100">) : ViewModel() {</span>
+<span class="nc" id="L101">    val messages = MessageQueue()</span>
+<span class="nc" id="L102">    private val _state = MutableStateFlow(RegularizeUiState(date = time.today().minusDays(1)))</span>
+<span class="nc" id="L103">    val state: StateFlow&lt;RegularizeUiState&gt; = _state.asStateFlow()</span>
+
+<span class="nc" id="L105">    init {</span>
+<span class="nc" id="L106">        viewModelScope.launch {</span>
+<span class="nc bnc" id="L107" title="All 8 branches missed.">            val requested = savedState.get&lt;String&gt;(&quot;date&quot;)?.takeIf { it.isNotBlank() }?.let(LocalDate::parse)</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">            val start = requested ?: run {</span>
+                // Default to the most recent working day
+<span class="nc bnc" id="L110" title="All 4 branches missed.">                val holidays = session.officeConfig.first()?.holidays.orEmpty()</span>
+<span class="nc" id="L111">                var d = time.today().minusDays(1)</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">                while (!LeaveRules.isWorkingDay(d, holidays)) d = d.minusDays(1)</span>
+<span class="nc" id="L113">                d</span>
+            }
+<span class="nc" id="L115">            setDate(start)</span>
+<span class="nc" id="L116">        }</span>
+<span class="nc" id="L117">    }</span>
+
+    fun setDate(d: LocalDate) {
+<span class="nc" id="L120">        _state.update { it.copy(date = d) }</span>
+<span class="nc" id="L121">        viewModelScope.launch {</span>
+<span class="nc" id="L122">            val month = attendance.observeMonth(java.time.YearMonth.from(d)).first()</span>
+<span class="nc" id="L123">            val r = month.firstOrNull { it.date == d }</span>
+<span class="nc" id="L124">            _state.update { s -&gt;</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">                if (s.date != d) s else s.copy(</span>
+<span class="nc bnc" id="L126" title="All 6 branches missed.">                    recorded = r?.let { rec -&gt; rec.checkOut?.let { &quot;${Format.time(rec.checkIn)} – ${Format.time(it)}&quot; } ?: Format.time(rec.checkIn) },</span>
+<span class="nc bnc" id="L127" title="All 12 branches missed.">                    checkIn = r?.checkIn?.atZone(time.zone())?.toLocalTime()?.withSecond(0)?.withNano(0) ?: s.checkIn,</span>
+<span class="nc bnc" id="L128" title="All 12 branches missed.">                    checkOut = r?.checkOut?.atZone(time.zone())?.toLocalTime()?.withSecond(0)?.withNano(0) ?: s.checkOut</span>
+                )
+            }
+<span class="nc" id="L131">            revalidate()</span>
+<span class="nc" id="L132">        }</span>
+<span class="nc" id="L133">    }</span>
+
+<span class="nc" id="L135">    fun setCheckIn(t: LocalTime) { _state.update { it.copy(checkIn = t) }; revalidate() }</span>
+<span class="nc" id="L136">    fun setCheckOut(t: LocalTime) { _state.update { it.copy(checkOut = t) }; revalidate() }</span>
+<span class="nc" id="L137">    fun setReason(r: String) { _state.update { it.copy(reason = r.take(300)) }; revalidate() }</span>
+
+<span class="nc" id="L139">    private fun input(s: RegularizeUiState) = RegularizationInput(s.date, s.checkIn, s.checkOut, s.reason)</span>
+
+    private fun revalidate() {
+<span class="nc" id="L142">        viewModelScope.launch {</span>
+<span class="nc" id="L143">            val s = _state.value</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">            val errors = runCatching { repo.validate(input(s)) }.getOrDefault(emptyList())</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">            _state.update { if (input(it) != input(s)) it else it.copy(errors = errors) }</span>
+<span class="nc" id="L146">        }</span>
+<span class="nc" id="L147">    }</span>
+
+    fun submit() {
+<span class="nc" id="L150">        val s = _state.value</span>
+<span class="nc" id="L151">        _state.update { it.copy(showAllErrors = true) }</span>
+<span class="nc bnc" id="L152" title="All 6 branches missed.">        if (s.submitting || s.errors.isNotEmpty()) return</span>
+<span class="nc" id="L153">        _state.update { it.copy(submitting = true) }</span>
+<span class="nc" id="L154">        viewModelScope.launch {</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">            repo.apply(input(s))</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                .onSuccess {</span>
+<span class="nc" id="L157">                    sync.requestSync()</span>
+<span class="nc" id="L158">                    messages.send(R.string.msg_correction_sent)</span>
+<span class="nc" id="L159">                    _state.update { it.copy(submitting = false, submitted = true) }</span>
+<span class="nc" id="L160">                }</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">                .onFailure { e -&gt; messages.send(e.uiText()); _state.update { it.copy(submitting = false) }; revalidate() }</span>
+<span class="nc" id="L162">        }</span>
+<span class="nc" id="L163">    }</span>
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+<span class="nc bnc" id="L168" title="All 20 branches missed.">fun RegularizeScreen(onDone: () -&gt; Unit, vm: RegularizeViewModel = hiltViewModel()) {</span>
+<span class="nc" id="L169">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L170">    var picking by remember { mutableStateOf&lt;String?&gt;(null) }    // &quot;date&quot; | &quot;in&quot; | &quot;out&quot;</span>
+<span class="nc" id="L171">    ShowMessages(vm.messages.flow)</span>
+<span class="nc bnc" id="L172" title="All 6 branches missed.">    LaunchedEffect(state.submitted) { if (state.submitted) onDone() }</span>
+<span class="nc" id="L173">    val context = LocalContext.current</span>
+
+<span class="nc" id="L175">    Column(Modifier.fillMaxSize().imePadding()) {</span>
+<span class="nc" id="L176">        TopAppBar(</span>
+<span class="nc bnc" id="L177" title="All 8 branches missed.">            title = { Text(stringResource(R.string.regularize_title)) },</span>
+<span class="nc bnc" id="L178" title="All 16 branches missed.">            navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } }</span>
+        )
+<span class="nc" id="L180">        Column(</span>
+<span class="nc" id="L181">            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag(&quot;regularize_form&quot;),</span>
+<span class="nc" id="L182">            verticalArrangement = Arrangement.spacedBy(12.dp)</span>
+        ) {
+<span class="nc" id="L184">            Text(stringResource(R.string.regularize_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="nc" id="L185">            SectionCard(stringResource(R.string.date)) {</span>
+<span class="nc bnc" id="L186" title="All 6 branches missed.">                OutlinedButton(onClick = { picking = &quot;date&quot; }, modifier = Modifier.fillMaxWidth().testTag(&quot;reg_date&quot;)) {</span>
+<span class="nc bnc" id="L187" title="All 8 branches missed.">                    Icon(Icons.Outlined.CalendarMonth, null); Text(&quot;  &quot; + Format.day(state.date))</span>
+<span class="nc" id="L188">                }</span>
+<span class="nc bnc" id="L189" title="All 4 branches missed.">                Text(state.recorded?.let { stringResource(R.string.currently_recorded, it) } ?: stringResource(R.string.nothing_recorded_day),</span>
+<span class="nc" id="L190">                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(&quot;reg_recorded&quot;))</span>
+<span class="nc" id="L191">                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L192">                    TimeButton(stringResource(R.string.check_in_time), state.checkIn, Modifier.weight(1f).testTag(&quot;reg_in&quot;)) { picking = &quot;in&quot; }</span>
+<span class="nc" id="L193">                    TimeButton(stringResource(R.string.check_out_time), state.checkOut, Modifier.weight(1f).testTag(&quot;reg_out&quot;)) { picking = &quot;out&quot; }</span>
+<span class="nc" id="L194">                }</span>
+<span class="nc" id="L195">            }</span>
+<span class="nc" id="L196">            OutlinedTextField(</span>
+<span class="nc bnc" id="L197" title="All 8 branches missed.">                value = state.reason, onValueChange = vm::setReason, label = { Text(stringResource(R.string.reason)) }, minLines = 3,</span>
+<span class="nc" id="L198">                modifier = Modifier.fillMaxWidth().testTag(&quot;reg_reason&quot;)</span>
+            )
+<span class="nc bnc" id="L200" title="All 4 branches missed.">            if (state.visibleErrors.isNotEmpty()) {</span>
+<span class="nc" id="L201">                Column(Modifier.testTag(&quot;reg_errors&quot;).semantics { liveRegion = LiveRegionMode.Polite }) {</span>
+<span class="nc" id="L202">                    state.visibleErrors.forEach { Text(&quot;• &quot; + it.uiText().resolve(context), color = MaterialTheme.colorScheme.error) }</span>
+<span class="nc" id="L203">                }</span>
+            }
+<span class="nc" id="L205">            LoadingButton(stringResource(R.string.send_request), state.submitting, onClick = vm::submit, modifier = Modifier.fillMaxWidth().testTag(&quot;reg_submit&quot;))</span>
+<span class="nc" id="L206">        }</span>
+<span class="nc" id="L207">    }</span>
+
+<span class="nc bnc" id="L209" title="All 5 branches missed.">    when (picking) {</span>
+<span class="nc" id="L210">        &quot;date&quot; -&gt; {</span>
+<span class="nc" id="L211">            val ps = rememberDatePickerState(initialSelectedDateMillis = state.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())</span>
+<span class="nc" id="L212">            DatePickerDialog(</span>
+<span class="nc" id="L213">                onDismissRequest = { picking = null },</span>
+<span class="nc" id="L214">                confirmButton = {</span>
+<span class="nc bnc" id="L215" title="All 8 branches missed.">                    TextButton(onClick = {</span>
+<span class="nc bnc" id="L216" title="All 2 branches missed.">                        ps.selectedDateMillis?.let { vm.setDate(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }</span>
+<span class="nc" id="L217">                        picking = null</span>
+<span class="nc bnc" id="L218" title="All 8 branches missed.">                    }) { Text(stringResource(R.string.ok)) }</span>
+<span class="nc" id="L219">                },</span>
+<span class="nc bnc" id="L220" title="All 16 branches missed.">                dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.cancel)) } }</span>
+<span class="nc bnc" id="L221" title="All 8 branches missed.">            ) { DatePicker(state = ps) }</span>
+        }
+<span class="nc" id="L223">        &quot;in&quot;, &quot;out&quot; -&gt; {</span>
+<span class="nc bnc" id="L224" title="All 2 branches missed.">            val initial = if (picking == &quot;in&quot;) state.checkIn else state.checkOut</span>
+<span class="nc" id="L225">            val ts = rememberTimePickerState(initial.hour, initial.minute, is24Hour = false)</span>
+<span class="nc" id="L226">            AlertDialog(</span>
+<span class="nc" id="L227">                onDismissRequest = { picking = null },</span>
+<span class="nc" id="L228">                confirmButton = {</span>
+<span class="nc bnc" id="L229" title="All 8 branches missed.">                    TextButton(onClick = {</span>
+<span class="nc" id="L230">                        val t = LocalTime.of(ts.hour, ts.minute)</span>
+<span class="nc bnc" id="L231" title="All 2 branches missed.">                        if (picking == &quot;in&quot;) vm.setCheckIn(t) else vm.setCheckOut(t)</span>
+<span class="nc" id="L232">                        picking = null</span>
+<span class="nc bnc" id="L233" title="All 8 branches missed.">                    }) { Text(stringResource(R.string.ok)) }</span>
+<span class="nc" id="L234">                },</span>
+<span class="nc bnc" id="L235" title="All 16 branches missed.">                dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.cancel)) } },</span>
+<span class="nc bnc" id="L236" title="All 8 branches missed.">                text = { TimePicker(state = ts) }</span>
+            )
+        }
+<span class="nc bnc" id="L239" title="All 2 branches missed.">    }</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L243" title="All 2 branches missed.">private fun TimeButton(label: String, time: LocalTime, modifier: Modifier, onClick: () -&gt; Unit) {</span>
+<span class="nc bnc" id="L244" title="All 4 branches missed.">    OutlinedButton(onClick = onClick, modifier = modifier) {</span>
+<span class="nc bnc" id="L245" title="All 6 branches missed.">        Icon(Icons.Outlined.Schedule, null)</span>
+<span class="nc" id="L246">        Column(Modifier.padding(start = 8.dp)) {</span>
+<span class="nc" id="L247">            Text(label, style = MaterialTheme.typography.labelSmall)</span>
+<span class="nc" id="L248">            Text(time.format(java.time.format.DateTimeFormatter.ofPattern(&quot;h:mm a&quot;)), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L249">        }</span>
+<span class="nc" id="L250">    }</span>
+<span class="nc" id="L251">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

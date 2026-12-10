@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.workmate.app.LiveServerUiTest" tests="1" failures="0" errors="0" skipped="0" time="9.415" timestamp="2026-12-10T06:15:33" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 10" />
+    <property name="flavor" value="live" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="signInApplyLeaveAndSeeItOnTheServer" classname="com.workmate.app.LiveServerUiTest" time="8.026" />
+</testsuite>

@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.workmate.app.DemoTour" tests="1" failures="0" errors="0" skipped="0" time="91.204" timestamp="2026-12-10T06:17:15" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 10" />
+    <property name="flavor" value="mock" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="tour" classname="com.workmate.app.DemoTour" time="89.799" />
+</testsuite>

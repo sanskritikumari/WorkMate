@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TokenRefreshInterceptor.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.core.network</a> &gt; <span class="el_source">TokenRefreshInterceptor.kt</span></div><h1>TokenRefreshInterceptor.kt</h1><pre class="source lang-java linenums">package com.workmate.app.core.network
+
+import com.workmate.app.core.security.SessionStore
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import javax.inject.Inject
+import javax.inject.Named
+import javax.inject.Provider
+import javax.inject.Singleton
+
+/**
+ * When a request comes back 401, uses the refresh token once to get a new access token and retries
+ * the request; if that fails the session is over and the user is signed out. Synchronized so that
+ * ten parallel requests hitting 401 cause one refresh, not ten.
+ *
+ * An application interceptor rather than an OkHttp Authenticator: it then also works with the demo
+ * build's in-app backend, which answers inside the interceptor chain.
+ */
+<span class="fc" id="L25">@Singleton</span>
+<span class="fc" id="L26">class TokenRefreshInterceptor @Inject constructor(</span>
+<span class="fc" id="L27">    private val session: SessionStore,</span>
+<span class="fc" id="L28">    private val json: Json,</span>
+<span class="fc" id="L29">    private val client: Provider&lt;OkHttpClient&gt;,      // the app's client: refresh goes through the same stack</span>
+<span class="fc" id="L30">    @Named(&quot;baseUrl&quot;) private val baseUrl: String</span>
+) : Interceptor {
+<span class="fc" id="L32">    private val lock = Any()</span>
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+<span class="fc" id="L35">        val request = chain.request()</span>
+<span class="fc" id="L36">        val response = chain.proceed(request)</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (response.code != 401) return response</span>
+<span class="pc bpc" id="L38" title="2 of 6 branches missed.">        val sentToken = request.header(&quot;Authorization&quot;)?.removePrefix(&quot;Bearer &quot;)?.trim() ?: return response   // e.g. a failed sign-in</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (request.header(RETRY_HEADER) != null) return giveUp(response)                                    // already retried once</span>
+
+<span class="fc" id="L41">        val token = synchronized(lock) {</span>
+<span class="pc bpc" id="L42" title="1 of 2 branches missed.">            val current = session.cachedToken() ?: return response</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (current != sentToken) {</span>
+<span class="fc" id="L44">                current                                                   // another request refreshed meanwhile</span>
+            } else {
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">                val refresh = session.cachedRefreshToken() ?: return giveUp(response)</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">                val tokens = callRefresh(refresh) ?: return giveUp(response)</span>
+<span class="fc" id="L48">                runBlocking { session.updateTokens(tokens.token, tokens.refreshToken) }</span>
+<span class="fc" id="L49">                tokens.token</span>
+            }
+        }
+<span class="fc" id="L52">        response.close()</span>
+<span class="fc" id="L53">        return chain.proceed(request.newBuilder().header(&quot;Authorization&quot;, &quot;Bearer $token&quot;).header(RETRY_HEADER, &quot;1&quot;).build())</span>
+    }
+
+<span class="pc" id="L56">    private fun callRefresh(refreshToken: String): TokenResponse? = runCatching {</span>
+<span class="fc" id="L57">        val body = json.encodeToString(RefreshRequest.serializer(), RefreshRequest(refreshToken)).toRequestBody(&quot;application/json&quot;.toMediaType())</span>
+        // Marked as a retry so that a 401 on the refresh call itself ends the session instead of recursing
+<span class="fc" id="L59">        val request = Request.Builder().url(baseUrl + &quot;auth/refresh&quot;).post(body).header(RETRY_HEADER, &quot;1&quot;).build()</span>
+<span class="pc" id="L60">        client.get().newCall(request).execute().use { r -&gt;</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            if (!r.isSuccessful) null else json.decodeFromString(TokenResponse.serializer(), r.body!!.string())</span>
+        }
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">    }.getOrNull()</span>
+
+<span class="fc" id="L65">    private fun giveUp(response: Response): Response { session.onUnauthorized(); return response }</span>
+
+    companion object { const val RETRY_HEADER = &quot;X-WorkMate-Retry&quot; }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

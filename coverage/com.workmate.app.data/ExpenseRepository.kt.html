@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExpenseRepository.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.data</a> &gt; <span class="el_source">ExpenseRepository.kt</span></div><h1>ExpenseRepository.kt</h1><pre class="source lang-java linenums">package com.workmate.app.data
+
+import com.workmate.app.core.database.ExpenseDao
+import com.workmate.app.core.database.ExpenseEntity
+import com.workmate.app.core.database.PendingAction
+import com.workmate.app.core.model.ExpenseClaim
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.network.AppError
+import com.workmate.app.core.network.NewExpenseDto
+import com.workmate.app.core.network.WorkMateApi
+import com.workmate.app.core.network.apiCall
+import com.workmate.app.core.network.toModel
+import com.workmate.app.core.notify.Notifier
+import com.workmate.app.core.receipts.ReceiptStore
+import com.workmate.app.core.rules.ExpenseError
+import com.workmate.app.core.rules.ExpenseInput
+import com.workmate.app.core.rules.ExpenseRules
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import java.io.File
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Expense claims with an optional receipt photo, queued offline like everything else. */
+<span class="fc" id="L31">@OptIn(ExperimentalCoroutinesApi::class)</span>
+@Singleton
+<span class="fc" id="L33">class ExpenseRepository @Inject constructor(</span>
+<span class="fc" id="L34">    private val api: WorkMateApi,</span>
+<span class="fc" id="L35">    private val dao: ExpenseDao,</span>
+<span class="fc" id="L36">    private val receipts: ReceiptStore,</span>
+<span class="fc" id="L37">    private val session: SessionStore,</span>
+<span class="fc" id="L38">    private val time: TimeProvider,</span>
+<span class="fc" id="L39">    private val notifier: Notifier</span>
+) {
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">    private fun user() = session.currentUser() ?: throw AppError.SessionExpired()</span>
+
+<span class="fc" id="L43">    fun observeMine(): Flow&lt;List&lt;ExpenseClaim&gt;&gt; = session.session.flatMapLatest { s -&gt;</span>
+        if (s == null) flowOf(emptyList()) else dao.observeMine(s.user.id).map { l -&gt; l.map { it.toModel() } }
+<span class="fc" id="L45">    }</span>
+
+<span class="fc" id="L47">    fun observePendingSyncCount(): Flow&lt;Int&gt; = session.session.flatMapLatest { s -&gt; if (s == null) flowOf(0) else dao.observePendingCount(s.user.id) }</span>
+
+<span class="fc" id="L49">    fun validate(input: ExpenseInput): List&lt;ExpenseError&gt; = ExpenseRules.validate(input, time.today())</span>
+
+<span class="pc bpc" id="L51" title="3 of 6 branches missed.">    suspend fun localReceipt(id: String): File? = dao.byId(id)?.localReceiptPath?.let(::File)?.takeIf { it.exists() }</span>
+
+    /** [receipt] is an already-compressed JPEG (see ReceiptImages); it's moved into app storage. */
+<span class="fc" id="L54">    suspend fun apply(input: ExpenseInput, receipt: File?): Result&lt;ExpenseClaim&gt; = runCatching {</span>
+<span class="fc" id="L55">        val me = user()</span>
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        validate(input.copy(hasReceipt = receipt != null)).firstOrNull()?.let { throw AppError.Validation(it.message) }</span>
+<span class="fc" id="L57">        val id = UUID.randomUUID().toString()</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        val stored = receipt?.let { receipts.keep(id, it) }</span>
+<span class="fc" id="L59">        val claim = ExpenseClaim(id, me.id, me.name, input.category, input.amountPaise, input.date, input.description.trim(),</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            stored != null, LeaveStatus.PENDING, null, time.now())</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        dao.upsert(ExpenseEntity.from(claim, stored?.absolutePath, PendingAction.CREATE))</span>
+<span class="fc" id="L62">        dao.byId(id)!!.toModel()</span>
+<span class="fc" id="L63">    }</span>
+
+    suspend fun discard(id: String) {
+<span class="nc bnc" id="L66" title="All 4 branches missed.">        dao.byId(id)?.localReceiptPath?.let { File(it).delete() }</span>
+<span class="nc" id="L67">        dao.delete(id)</span>
+<span class="nc" id="L68">    }</span>
+
+<span class="nc bnc" id="L70" title="All 2 branches missed.">    suspend fun retry(id: String) { dao.byId(id)?.let { dao.upsert(it.copy(syncError = null)) } }</span>
+
+<span class="pc" id="L72">    suspend fun push(): Result&lt;Unit&gt; {</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        val me = session.currentUser() ?: return Result.success(Unit)</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (e in dao.outbox(me.id)) {</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">            val base64 = e.localReceiptPath?.let { receipts.base64(File(it)) }</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">            apiCall { api.applyExpense(NewExpenseDto(e.id, e.category, e.amountPaise, e.date, e.description, base64)) }</span>
+<span class="pc bpc" id="L77" title="1 of 4 branches missed.">                .onSuccess { dao.upsert(ExpenseEntity.from(it.toModel(), e.localReceiptPath)) }</span>
+<span class="pc bfc" id="L78" title="All 2 branches covered.">                .onFailure { err -&gt;</span>
+<span class="fc" id="L79">                    when (err) {</span>
+<span class="pc bpc" id="L80" title="2 of 4 branches missed.">                        is AppError.Validation, is AppError.Conflict -&gt; {</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">                            dao.upsert(e.copy(syncError = err.message))</span>
+<span class="nc" id="L82">                            notifier.syncConflict(&quot;Expense of ${e.date}: ${err.message}&quot;)</span>
+                        }
+<span class="fc" id="L84">                        else -&gt; return Result.failure(err)</span>
+                    }
+<span class="nc" id="L86">                }</span>
+        }
+<span class="fc" id="L88">        return Result.success(Unit)</span>
+    }
+
+<span class="fc" id="L91">    suspend fun pull(): Result&lt;Unit&gt; {</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        val me = session.currentUser() ?: return Result.success(Unit)</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        val list = apiCall { api.expenses() }.getOrElse { return Result.failure(it) }</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        dao.mergeFromServer(me.id, list.map { ExpenseEntity.from(it.toModel()) })</span>
+<span class="pc bpc" id="L95" title="3 of 6 branches missed.">            .filter { (old, new) -&gt; old.status == LeaveStatus.PENDING.name &amp;&amp; new.status != old.status &amp;&amp; new.status != LeaveStatus.CANCELLED.name }</span>
+<span class="fc" id="L96">            .forEach { notifier.expenseDecided(it.second.toModel()) }</span>
+<span class="fc" id="L97">        return Result.success(Unit)</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

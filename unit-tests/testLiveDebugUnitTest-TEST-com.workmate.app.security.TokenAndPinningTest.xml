@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.security.TokenAndPinningTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:54" hostname="runnervm5g69j" time="3.888">
+  <properties/>
+  <testcase name="a request without a token (sign-in) is never retried" classname="com.workmate.app.security.TokenAndPinningTest" time="2.157"/>
+  <testcase name="a failed refresh ends the session" classname="com.workmate.app.security.TokenAndPinningTest" time="0.112"/>
+  <testcase name="an expired access token is refreshed once and the request retried" classname="com.workmate.app.security.TokenAndPinningTest" time="0.132"/>
+  <testcase name="pinned client accepts the right key and rejects any other" classname="com.workmate.app.security.TokenAndPinningTest" time="1.291"/>
+  <testcase name="pin specs are parsed and invalid entries dropped" classname="com.workmate.app.security.TokenAndPinningTest" time="0.021"/>
+  <testcase name="ten parallel 401s cause a single refresh" classname="com.workmate.app.security.TokenAndPinningTest" time="0.127"/>
+  <testcase name="root detection looks for su, root apps and test-keys" classname="com.workmate.app.security.TokenAndPinningTest" time="0.042"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

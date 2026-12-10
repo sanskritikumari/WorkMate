@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ExpenseViewModels.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.expenses</a> &gt; <span class="el_source">ExpenseViewModels.kt</span></div><h1>ExpenseViewModels.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.expenses
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.R
+import com.workmate.app.core.model.ExpenseCategory
+import com.workmate.app.core.model.ExpenseClaim
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.receipts.ReceiptImages
+import com.workmate.app.core.receipts.ReceiptScanner
+import com.workmate.app.core.rules.ExpenseError
+import com.workmate.app.core.rules.ExpenseInput
+import com.workmate.app.core.rules.Money
+import com.workmate.app.core.rules.ReceiptParser
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.ExpenseRepository
+import com.workmate.app.data.SyncCoordinator
+import com.workmate.app.ui.components.MessageQueue
+import com.workmate.app.ui.components.uiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
+import java.time.LocalDate
+import java.time.YearMonth
+import javax.inject.Inject
+
+<span class="fc" id="L35">data class ExpensesUiState(</span>
+<span class="fc" id="L36">    val claims: List&lt;ExpenseClaim&gt; = emptyList(),</span>
+<span class="fc" id="L37">    val pendingPaise: Long = 0,</span>
+<span class="fc" id="L38">    val approvedThisMonthPaise: Long = 0,</span>
+<span class="fc" id="L39">    val loaded: Boolean = false</span>
+<span class="fc" id="L40">)</span>
+
+@HiltViewModel
+<span class="fc" id="L43">class ExpensesViewModel @Inject constructor(private val repo: ExpenseRepository, private val time: TimeProvider) : ViewModel() {</span>
+<span class="fc" id="L44">    val messages = MessageQueue()</span>
+
+<span class="fc" id="L46">    val state: StateFlow&lt;ExpensesUiState&gt; = repo.observeMine().map { claims -&gt;</span>
+        val month = YearMonth.from(time.today())
+        ExpensesUiState(
+            claims = claims,
+            pendingPaise = claims.filter { it.status == LeaveStatus.PENDING }.sumOf { it.amountPaise },
+            approvedThisMonthPaise = claims.filter { it.status == LeaveStatus.APPROVED &amp;&amp; YearMonth.from(it.date) == month }.sumOf { it.amountPaise },
+            loaded = true
+        )
+<span class="fc" id="L54">    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExpensesUiState())</span>
+
+<span class="nc" id="L56">    fun retry(c: ExpenseClaim) = viewModelScope.launch { repo.retry(c.id) }</span>
+<span class="nc" id="L57">    fun discard(c: ExpenseClaim) = viewModelScope.launch { repo.discard(c.id); messages.send(R.string.msg_removed) }</span>
+}
+
+/** Outcome of reading the receipt photo, shown under the receipt. */
+sealed interface ScanResult {
+    data object Reading : ScanResult
+<span class="nc" id="L63">    data class Found(val paise: Long) : ScanResult</span>
+    data object NotFound : ScanResult
+}
+
+<span class="fc" id="L67">data class NewExpenseUiState(</span>
+<span class="fc" id="L68">    val category: ExpenseCategory = ExpenseCategory.TRAVEL,</span>
+<span class="fc" id="L69">    val amountText: String = &quot;&quot;,</span>
+<span class="fc" id="L70">    val date: LocalDate,</span>
+<span class="fc" id="L71">    val description: String = &quot;&quot;,</span>
+<span class="fc" id="L72">    val receipt: File? = null,</span>
+<span class="pc" id="L73">    val scan: ScanResult? = null,</span>
+<span class="pc" id="L74">    val errors: List&lt;ExpenseError&gt; = emptyList(),</span>
+<span class="pc" id="L75">    val showAllErrors: Boolean = false,</span>
+<span class="fc" id="L76">    val submitting: Boolean = false,</span>
+<span class="fc" id="L77">    val submitted: Boolean = false</span>
+) {
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">    val amountPaise get() = Money.parse(amountText) ?: 0L</span>
+    /** Only complain about fields the user has touched, until they try to submit. */
+<span class="fc" id="L81">    val visibleErrors get() = errors.filter {</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        showAllErrors || when (it) {</span>
+<span class="pc bpc" id="L83" title="1 of 4 branches missed.">            ExpenseError.AmountNotPositive -&gt; amountText.isNotEmpty()</span>
+<span class="pc bpc" id="L84" title="2 of 4 branches missed.">            ExpenseError.DescriptionTooShort -&gt; description.isNotEmpty()</span>
+<span class="nc bnc" id="L85" title="All 4 branches missed.">            ExpenseError.ReceiptRequired -&gt; amountText.isNotEmpty()</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">            else -&gt; true</span>
+        }
+<span class="fc" id="L88">    }</span>
+<span class="fc" id="L89">}</span>
+
+@HiltViewModel
+<span class="fc" id="L92">class NewExpenseViewModel @Inject constructor(</span>
+<span class="fc" id="L93">    private val repo: ExpenseRepository,</span>
+<span class="fc" id="L94">    private val images: ReceiptImages,</span>
+<span class="fc" id="L95">    private val scanner: ReceiptScanner,</span>
+<span class="fc" id="L96">    private val sync: SyncCoordinator,</span>
+    time: TimeProvider
+<span class="fc" id="L98">) : ViewModel() {</span>
+<span class="fc" id="L99">    val messages = MessageQueue()</span>
+<span class="fc" id="L100">    private val _state = MutableStateFlow(NewExpenseUiState(date = time.today()))</span>
+<span class="fc" id="L101">    val state: StateFlow&lt;NewExpenseUiState&gt; = _state.asStateFlow()</span>
+
+<span class="fc" id="L103">    init { revalidate() }</span>
+
+<span class="nc" id="L105">    fun setCategory(c: ExpenseCategory) = edit { it.copy(category = c) }</span>
+<span class="nc bnc" id="L106" title="All 6 branches missed.">    fun setAmount(t: String) = edit { it.copy(amountText = t.filter { ch -&gt; ch.isDigit() || ch == '.' || ch == ',' }.take(12)) }</span>
+<span class="nc" id="L107">    fun setDate(d: LocalDate) = edit { it.copy(date = d) }</span>
+<span class="nc" id="L108">    fun setDescription(t: String) = edit { it.copy(description = t.take(200)) }</span>
+<span class="nc" id="L109">    fun removeReceipt() = edit { it.copy(receipt = null, scan = null) }</span>
+
+    /** A photo was taken or picked: shrink it, then read the total from it on the device. */
+    fun onImage(uri: Uri) {
+<span class="nc" id="L113">        _state.update { it.copy(scan = ScanResult.Reading) }</span>
+<span class="nc" id="L114">        viewModelScope.launch {</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">            val file = runCatching { images.prepare(uri) }.getOrElse { e -&gt; messages.send(e.uiText()); _state.update { it.copy(scan = null) }; return@launch }</span>
+<span class="nc" id="L116">            _state.update { it.copy(receipt = file) }</span>
+<span class="nc" id="L117">            revalidate()</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">            val total = scanner.readText(file)?.let(ReceiptParser::extractTotalPaise)</span>
+<span class="nc" id="L119">            edit { s -&gt;</span>
+<span class="nc bnc" id="L120" title="All 4 branches missed.">                val fill = total != null &amp;&amp; s.amountText.isBlank()</span>
+<span class="nc" id="L121">                s.copy(</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                    scan = if (total != null) ScanResult.Found(total) else ScanResult.NotFound,</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">                    amountText = if (fill) Money.format(total!!).removePrefix(&quot;₹&quot;).replace(&quot;,&quot;, &quot;&quot;) else s.amountText</span>
+                )
+            }
+<span class="nc" id="L126">        }</span>
+<span class="nc" id="L127">    }</span>
+
+<span class="nc" id="L129">    private fun edit(change: (NewExpenseUiState) -&gt; NewExpenseUiState) { _state.update(change); revalidate() }</span>
+
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">    private fun input(s: NewExpenseUiState) = ExpenseInput(s.category, s.amountPaise, s.date, s.description, s.receipt != null)</span>
+
+<span class="fc" id="L133">    private fun revalidate() = _state.update { it.copy(errors = repo.validate(input(it))) }</span>
+
+    fun submit() {
+<span class="nc" id="L136">        val s = _state.value</span>
+<span class="nc" id="L137">        _state.update { it.copy(showAllErrors = true) }</span>
+<span class="nc bnc" id="L138" title="All 6 branches missed.">        if (s.submitting || s.errors.isNotEmpty()) return</span>
+<span class="nc" id="L139">        _state.update { it.copy(submitting = true) }</span>
+<span class="nc" id="L140">        viewModelScope.launch {</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">            repo.apply(input(s), s.receipt)</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">                .onSuccess {</span>
+<span class="nc" id="L143">                    sync.requestSync()</span>
+<span class="nc" id="L144">                    messages.send(R.string.msg_claim_sent)</span>
+<span class="nc" id="L145">                    _state.update { it.copy(submitting = false, submitted = true) }</span>
+<span class="nc" id="L146">                }</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">                .onFailure { e -&gt; messages.send(e.uiText()); _state.update { it.copy(submitting = false) } }</span>
+<span class="nc" id="L148">        }</span>
+<span class="nc" id="L149">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

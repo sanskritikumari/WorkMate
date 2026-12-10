@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeaveRepository.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.data</a> &gt; <span class="el_source">LeaveRepository.kt</span></div><h1>LeaveRepository.kt</h1><pre class="source lang-java linenums">package com.workmate.app.data
+
+import com.workmate.app.core.database.BalanceDao
+import com.workmate.app.core.database.LeaveBalanceEntity
+import com.workmate.app.core.database.LeaveDao
+import com.workmate.app.core.database.LeaveRequestEntity
+import com.workmate.app.core.database.PendingAction
+import com.workmate.app.core.model.LeaveBalance
+import com.workmate.app.core.model.LeaveRequest
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.LeaveType
+import com.workmate.app.core.network.AppError
+import com.workmate.app.core.network.NewLeaveDto
+import com.workmate.app.core.network.WorkMateApi
+import com.workmate.app.core.network.apiCall
+import com.workmate.app.core.network.toModel
+import com.workmate.app.core.notify.Notifier
+import com.workmate.app.core.rules.LeaveError
+import com.workmate.app.core.rules.LeaveInput
+import com.workmate.app.core.rules.LeaveRules
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Leave requests are offline-first with an outbox: a new request or a cancellation is stored with a
+ * pending action and sent later. The request id is generated on the phone, and the server treats a
+ * repeated POST with the same id as the same request, so retries are safe.
+ */
+<span class="fc" id="L39">@OptIn(ExperimentalCoroutinesApi::class)</span>
+@Singleton
+<span class="fc" id="L41">class LeaveRepository @Inject constructor(</span>
+<span class="fc" id="L42">    private val api: WorkMateApi,</span>
+<span class="fc" id="L43">    private val leaveDao: LeaveDao,</span>
+<span class="fc" id="L44">    private val balanceDao: BalanceDao,</span>
+<span class="fc" id="L45">    private val session: SessionStore,</span>
+<span class="fc" id="L46">    private val time: TimeProvider,</span>
+<span class="fc" id="L47">    private val notifier: Notifier</span>
+) {
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">    private fun user() = session.currentUser() ?: throw AppError.SessionExpired()</span>
+
+<span class="fc" id="L51">    fun observeMine(): Flow&lt;List&lt;LeaveRequest&gt;&gt; = session.session.flatMapLatest { s -&gt;</span>
+        if (s == null) flowOf(emptyList()) else leaveDao.observeMine(s.user.id).map { l -&gt; l.map { it.toModel() } }
+<span class="fc" id="L53">    }</span>
+
+<span class="fc" id="L55">    fun observePendingSyncCount(): Flow&lt;Int&gt; = session.session.flatMapLatest { s -&gt;</span>
+        if (s == null) flowOf(0) else leaveDao.observePendingCount(s.user.id)
+<span class="fc" id="L57">    }</span>
+
+    /** Entitlements come from the server; used/pending are recomputed locally so offline requests count at once. */
+<span class="fc" id="L60">    fun observeBalances(): Flow&lt;List&lt;LeaveBalance&gt;&gt; = session.session.flatMapLatest { s -&gt;</span>
+        if (s == null) flowOf(emptyList())
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        else combine(balanceDao.observe(s.user.id), leaveDao.observeMine(s.user.id)) { balances, requests -&gt;</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (balances.isEmpty()) emptyList()</span>
+<span class="fc" id="L64">            else LeaveRules.balances(</span>
+<span class="fc" id="L65">                balances.associate { LeaveType.valueOf(it.type) to it.total },</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">                requests.filter { it.syncError == null }.map { it.toModel() }</span>
+            )
+        }
+<span class="fc" id="L69">    }</span>
+
+<span class="fc" id="L71">    suspend fun validate(input: LeaveInput): List&lt;LeaveError&gt; {</span>
+<span class="fc" id="L72">        val me = user()</span>
+<span class="pc bpc" id="L73" title="2 of 4 branches missed.">        val holidays = session.officeConfig.first()?.holidays.orEmpty()</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        val balance = observeBalances().first().firstOrNull { it.type == input.type }</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        val mine = leaveDao.mine(me.id).filter { it.syncError == null }.map { it.toModel() }</span>
+<span class="fc" id="L76">        return LeaveRules.validate(input, time.today(), holidays, balance, mine)</span>
+    }
+
+<span class="fc" id="L79">    suspend fun apply(input: LeaveInput): Result&lt;LeaveRequest&gt; = runCatching {</span>
+<span class="fc" id="L80">        val me = user()</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        validate(input).firstOrNull()?.let { throw AppError.Validation(it.message) }</span>
+<span class="pc bpc" id="L82" title="2 of 4 branches missed.">        val holidays = session.officeConfig.first()?.holidays.orEmpty()</span>
+<span class="fc" id="L83">        val request = LeaveRequest(</span>
+<span class="fc" id="L84">            id = UUID.randomUUID().toString(), employeeId = me.id, employeeName = me.name, type = input.type,</span>
+<span class="fc" id="L85">            from = input.from, to = input.to, halfDay = input.halfDay,</span>
+<span class="fc" id="L86">            days = LeaveRules.workingDays(input.from, input.to, input.halfDay, holidays),</span>
+<span class="fc" id="L87">            reason = input.reason.trim(), status = LeaveStatus.PENDING, managerComment = null, appliedAt = time.now()</span>
+        )
+<span class="fc" id="L89">        leaveDao.upsert(LeaveRequestEntity.from(request, PendingAction.CREATE))</span>
+<span class="fc" id="L90">        leaveDao.byId(request.id)!!.toModel()</span>
+<span class="fc" id="L91">    }</span>
+
+<span class="pc" id="L93">    suspend fun cancel(id: String): Result&lt;Unit&gt; = runCatching {</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        val e = leaveDao.byId(id) ?: throw AppError.NotFound(&quot;Leave request not found&quot;)</span>
+<span class="fc" id="L95">        val r = e.toModel()</span>
+<span class="fc" id="L96">        when {</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            e.pendingAction == PendingAction.CREATE.name -&gt; leaveDao.delete(id)          // never reached the server</span>
+<span class="pc bpc" id="L98" title="5 of 6 branches missed.">            r.status == LeaveStatus.PENDING || (r.status == LeaveStatus.APPROVED &amp;&amp; r.from.isAfter(time.today())) -&gt;</span>
+<span class="fc" id="L99">                leaveDao.upsert(e.copy(pendingAction = PendingAction.CANCEL.name, syncError = null))</span>
+<span class="nc" id="L100">            else -&gt; throw AppError.Validation(&quot;This leave can no longer be cancelled&quot;)</span>
+        }
+<span class="fc" id="L102">    }</span>
+
+    /** A request the server rejected: try again (after fixing nothing) or drop it. */
+<span class="nc bnc" id="L105" title="All 2 branches missed.">    suspend fun retry(id: String) { leaveDao.byId(id)?.let { leaveDao.upsert(it.copy(syncError = null)) } }</span>
+
+    suspend fun discard(id: String) {
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        val e = leaveDao.byId(id) ?: return</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (e.pendingAction == PendingAction.CREATE.name) leaveDao.delete(id)</span>
+<span class="nc" id="L110">        else leaveDao.upsert(e.copy(pendingAction = PendingAction.NONE.name, syncError = null))</span>
+<span class="pc" id="L111">    }</span>
+
+    /** Sends the outbox. Business-rule rejections are kept and shown; a network failure stops the push. */
+<span class="fc" id="L114">    suspend fun push(): Result&lt;Unit&gt; {</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        val me = session.currentUser() ?: return Result.success(Unit)</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        for (e in leaveDao.outbox(me.id)) {</span>
+<span class="fc" id="L117">            val result = when (e.pendingAction) {</span>
+<span class="pc bpc" id="L118" title="1 of 4 branches missed.">                PendingAction.CREATE.name -&gt; apiCall {</span>
+<span class="fc" id="L119">                    api.applyLeave(NewLeaveDto(e.id, e.type, e.fromDate, e.toDate, e.halfDay, e.reason))</span>
+                }
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">                else -&gt; apiCall { api.cancelLeave(e.id) }</span>
+            }
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            result.onSuccess { dto -&gt;</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                leaveDao.upsert(LeaveRequestEntity.from(dto.toModel()))</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">            }.onFailure { err -&gt;</span>
+<span class="fc" id="L126">                when (err) {</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">                    is AppError.Validation -&gt; {</span>
+                        // The server's rules said no (e.g. balance used up from another device): keep it visible
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">                        leaveDao.upsert(e.copy(syncError = err.message))</span>
+<span class="fc" id="L130">                        notifier.syncConflict(&quot;Leave ${e.fromDate} to ${e.toDate}: ${err.message}&quot;)</span>
+                    }
+<span class="fc bfc" id="L132" title="All 4 branches covered.">                    is AppError.Conflict, is AppError.NotFound -&gt; {</span>
+                        // Someone else changed it first (e.g. the manager rejected it): the server wins
+<span class="pc bpc" id="L134" title="1 of 2 branches missed.">                        leaveDao.upsert(e.copy(pendingAction = PendingAction.NONE.name))</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">                        notifier.syncConflict(err.message ?: &quot;This request was changed on the server&quot;)</span>
+                    }
+<span class="fc" id="L137">                    else -&gt; return Result.failure(err)</span>
+                }
+<span class="fc" id="L139">            }</span>
+        }
+<span class="fc" id="L141">        return Result.success(Unit)</span>
+    }
+
+    /** Fetches requests and balances. Returns my requests that a manager decided since the last pull. */
+<span class="fc" id="L145">    suspend fun pull(): Result&lt;List&lt;LeaveRequest&gt;&gt; {</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">        val me = session.currentUser() ?: return Result.success(emptyList())</span>
+<span class="pc bpc" id="L147" title="1 of 4 branches missed.">        val requests = apiCall { api.leaveRequests() }.getOrElse { return Result.failure(it) }</span>
+<span class="pc bpc" id="L148" title="2 of 4 branches missed.">        val balances = apiCall { api.leaveBalances() }.getOrElse { return Result.failure(it) }</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        balanceDao.upsertAll(balances.map { LeaveBalanceEntity(me.id, it.type, it.total, it.used, it.pending) })</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        val changed = leaveDao.mergeFromServer(me.id, requests.map { LeaveRequestEntity.from(it.toModel()) })</span>
+<span class="fc" id="L151">        val decided = changed</span>
+<span class="pc bpc" id="L152" title="2 of 4 branches missed.">            .filter { (old, new) -&gt; old.status == LeaveStatus.PENDING.name &amp;&amp; new.status in setOf(&quot;APPROVED&quot;, &quot;REJECTED&quot;) }</span>
+<span class="fc" id="L153">            .map { it.second.toModel() }</span>
+<span class="fc" id="L154">        decided.forEach(notifier::leaveDecided)</span>
+<span class="fc" id="L155">        return Result.success(decided)</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

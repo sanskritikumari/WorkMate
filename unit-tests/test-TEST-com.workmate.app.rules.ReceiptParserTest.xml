@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.rules.ReceiptParserTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:11" hostname="runnervm5g69j" time="0.072">
+  <properties/>
+  <testcase name="restaurant bill with subtotal, tax and grand total" classname="com.workmate.app.rules.ReceiptParserTest" time="0.061"/>
+  <testcase name="plain total line" classname="com.workmate.app.rules.ReceiptParserTest" time="0.001"/>
+  <testcase name="subtotal alone is used when nothing better exists" classname="com.workmate.app.rules.ReceiptParserTest" time="0.002"/>
+  <testcase name="nothing that looks like money" classname="com.workmate.app.rules.ReceiptParserTest" time="0.002"/>
+  <testcase name="no label - largest currency amount, ignoring phone numbers and dates" classname="com.workmate.app.rules.ReceiptParserTest" time="0.003"/>
+  <testcase name="label and amount on separate lines" classname="com.workmate.app.rules.ReceiptParserTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppModule.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.di</a> &gt; <span class="el_source">AppModule.kt</span></div><h1>AppModule.kt</h1><pre class="source lang-java linenums">package com.workmate.app.di
+
+import com.workmate.app.BuildConfig
+import com.workmate.app.core.network.AuthInterceptor
+import com.workmate.app.core.network.TokenRefreshInterceptor
+import com.workmate.app.core.network.WorkMateApi
+import com.workmate.app.core.notify.AndroidNotifier
+import com.workmate.app.core.notify.Notifier
+import com.workmate.app.core.util.SystemTimeProvider
+import com.workmate.app.core.util.TimeProvider
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.serialization.json.Json
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
+import javax.inject.Named
+import javax.inject.Singleton
+
+<span class="nc" id="L32">@Module</span>
+@InstallIn(SingletonComponent::class)
+<span class="nc" id="L34">abstract class AppBindings {</span>
+    @Binds abstract fun notifier(impl: AndroidNotifier): Notifier
+    @Multibinds @BackendInterceptors abstract fun backendInterceptors(): Set&lt;Interceptor&gt;
+}
+
+/** On-device OCR for receipts (separate so tests keep the real binding but never call it). */
+<span class="nc" id="L40">@Module</span>
+@InstallIn(SingletonComponent::class)
+<span class="nc" id="L42">abstract class ReceiptModule {</span>
+    @Binds abstract fun scanner(impl: com.workmate.app.core.receipts.MlKitReceiptScanner): com.workmate.app.core.receipts.ReceiptScanner
+}
+
+/** Split out so tests can swap the clock. */
+<span class="nc" id="L47">@Module</span>
+@InstallIn(SingletonComponent::class)
+<span class="nc" id="L49">abstract class TimeModule {</span>
+    @Binds abstract fun time(impl: SystemTimeProvider): TimeProvider
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+    @Provides @Singleton
+<span class="fc" id="L57">    fun json(): Json = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }</span>
+
+    @Provides @Singleton @AppScope
+<span class="fc" id="L60">    fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)</span>
+
+    @Provides @IoDispatcher
+<span class="fc" id="L63">    fun io(): CoroutineDispatcher = Dispatchers.IO</span>
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+    @Provides @Singleton
+    fun okHttp(
+        auth: AuthInterceptor,
+        refresh: TokenRefreshInterceptor,
+        security: com.workmate.app.core.security.NetworkSecurity,
+        @BackendInterceptors backend: Set&lt;@JvmSuppressWildcards Interceptor&gt;
+    ): OkHttpClient =
+<span class="fc" id="L76">        OkHttpClient.Builder()</span>
+<span class="fc" id="L77">            .connectTimeout(15, TimeUnit.SECONDS)</span>
+<span class="fc" id="L78">            .readTimeout(20, TimeUnit.SECONDS)</span>
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">            .apply { security.certificatePinner()?.let(::certificatePinner) }</span>
+<span class="fc" id="L80">            .addInterceptor(auth)                                     // adds the access token</span>
+<span class="fc" id="L81">            .addInterceptor(refresh)                                  // 401 → refresh the token once, retry</span>
+<span class="fc" id="L82">            .apply { backend.forEach { addInterceptor(it) } }         // demo flavor: answers from MockBackend</span>
+<span class="fc" id="L83">            .apply {</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">                if (BuildConfig.DEBUG) addInterceptor(HttpLoggingInterceptor().apply {</span>
+<span class="fc" id="L85">                    level = HttpLoggingInterceptor.Level.BASIC</span>
+<span class="fc" id="L86">                    redactHeader(&quot;Authorization&quot;)</span>
+<span class="fc" id="L87">                })</span>
+<span class="fc" id="L88">            }</span>
+<span class="fc" id="L89">            .build()</span>
+
+    @Provides @Named(&quot;baseUrl&quot;)
+<span class="fc" id="L92">    fun baseUrl(): String = BuildConfig.BASE_URL</span>
+
+    @Provides @Singleton
+<span class="fc" id="L95">    fun retrofit(client: OkHttpClient, json: Json, @Named(&quot;baseUrl&quot;) baseUrl: String): Retrofit = Retrofit.Builder()</span>
+<span class="fc" id="L96">        .baseUrl(baseUrl)</span>
+<span class="fc" id="L97">        .client(client)</span>
+<span class="fc" id="L98">        .addConverterFactory(json.asConverterFactory(&quot;application/json&quot;.toMediaType()))</span>
+<span class="fc" id="L99">        .build()</span>
+
+    @Provides @Singleton
+<span class="fc" id="L102">    fun api(retrofit: Retrofit): WorkMateApi = retrofit.create(WorkMateApi::class.java)</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

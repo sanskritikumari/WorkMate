@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.util.FormatAndSchedulingTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:12:28" hostname="runnervm5g69j" time="0.008">
+  <properties/>
+  <testcase name="reminder delay lands on the next 9_45" classname="com.workmate.app.util.FormatAndSchedulingTest" time="0.001"/>
+  <testcase name="formatting helpers" classname="com.workmate.app.util.FormatAndSchedulingTest" time="0.001"/>
+  <testcase name="HTTP and network failures map to app errors with the server's message" classname="com.workmate.app.util.FormatAndSchedulingTest" time="0.004"/>
+  <testcase name="app locks only after 30 seconds in the background" classname="com.workmate.app.util.FormatAndSchedulingTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

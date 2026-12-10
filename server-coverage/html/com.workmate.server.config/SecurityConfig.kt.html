@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfig.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">server</a> &gt; <a href="index.source.html" class="el_package">com.workmate.server.config</a> &gt; <span class="el_source">SecurityConfig.kt</span></div><h1>SecurityConfig.kt</h1><pre class="source lang-java linenums">package com.workmate.server.config
+
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.nimbusds.jose.jwk.source.ImmutableSecret
+import com.workmate.app.core.network.ErrorDto
+import com.workmate.app.core.util.TimeProvider
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.security.oauth2.jwt.JwtEncoder
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
+import org.springframework.security.web.SecurityFilterChain
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * Stateless JWT security. Access tokens are HS256-signed and validated on every request; refresh
+ * tokens are opaque random values kept in the database and rotated on every use (see
+ * WorkMateService). Errors are JSON in the same {code, message} shape the app already understands.
+ */
+<span class="fc" id="L35">@Configuration</span>
+<span class="fc" id="L36">class SecurityConfig(private val props: WorkMateProperties) {</span>
+
+    private fun key(): SecretKey {
+<span class="fc" id="L39">        val bytes = props.jwtSecret.toByteArray()</span>
+<span class="pc bpc" id="L40" title="2 of 4 branches missed.">        require(bytes.size &gt;= 32) { &quot;workmate.jwt-secret (JWT_SECRET) must be at least 32 bytes&quot; }</span>
+<span class="fc" id="L41">        return SecretKeySpec(bytes, &quot;HmacSHA256&quot;)</span>
+    }
+
+<span class="fc" id="L44">    @Bean fun jwtEncoder(): JwtEncoder = NimbusJwtEncoder(ImmutableSecret(key()))</span>
+
+    @Bean
+<span class="fc" id="L47">    fun jwtDecoder(time: TimeProvider): JwtDecoder = NimbusJwtDecoder.withSecretKey(key()).macAlgorithm(MacAlgorithm.HS256).build().apply {</span>
+        // Expiry is checked against the server's TimeProvider, so tests can move the clock forward
+<span class="fc" id="L49">        val clock = object : Clock() {</span>
+<span class="nc" id="L50">            override fun getZone(): ZoneId = time.zone()</span>
+<span class="nc" id="L51">            override fun withZone(zone: ZoneId?): Clock = this</span>
+<span class="fc" id="L52">            override fun instant(): Instant = time.now()</span>
+        }
+<span class="fc" id="L54">        setJwtValidator(DelegatingOAuth2TokenValidator(JwtTimestampValidator(Duration.ZERO).apply { setClock(clock) }, JwtIssuerValidator(&quot;workmate&quot;)))</span>
+<span class="fc" id="L55">    }</span>
+
+    @Bean
+    fun filterChain(http: HttpSecurity, mapper: ObjectMapper): SecurityFilterChain {
+        fun HttpServletResponse.json(status: Int, code: String, message: String) {
+<span class="fc" id="L60">            this.status = status</span>
+<span class="fc" id="L61">            contentType = MediaType.APPLICATION_JSON_VALUE</span>
+<span class="fc" id="L62">            writer.write(mapper.writeValueAsString(ErrorDto(code, message)))</span>
+<span class="fc" id="L63">        }</span>
+<span class="fc" id="L64">        http</span>
+<span class="fc" id="L65">            .csrf { it.disable() }                                   // no cookies: bearer tokens only</span>
+<span class="fc" id="L66">            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }</span>
+<span class="fc" id="L67">            .authorizeHttpRequests {</span>
+<span class="fc" id="L68">                it.requestMatchers(HttpMethod.POST, &quot;/auth/login&quot;, &quot;/auth/refresh&quot;).permitAll()</span>
+<span class="fc" id="L69">                it.requestMatchers(&quot;/actuator/health/**&quot;, &quot;/actuator/info&quot;, &quot;/error&quot;).permitAll()</span>
+<span class="fc" id="L70">                it.anyRequest().authenticated()</span>
+<span class="fc" id="L71">            }</span>
+<span class="fc" id="L72">            .oauth2ResourceServer { rs -&gt;</span>
+<span class="fc" id="L73">                rs.jwt { }</span>
+<span class="fc" id="L74">                rs.authenticationEntryPoint { _, response, _ -&gt; response.json(401, &quot;UNAUTHORIZED&quot;, &quot;Missing, invalid or expired token&quot;) }</span>
+<span class="fc" id="L75">            }</span>
+<span class="fc" id="L76">            .exceptionHandling { eh -&gt;</span>
+<span class="fc" id="L77">                eh.authenticationEntryPoint { _, response, _ -&gt; response.json(401, &quot;UNAUTHORIZED&quot;, &quot;Missing, invalid or expired token&quot;) }</span>
+<span class="pc" id="L78">                eh.accessDeniedHandler { _, response, _ -&gt; response.json(403, &quot;FORBIDDEN&quot;, &quot;Not allowed&quot;) }</span>
+<span class="fc" id="L79">            }</span>
+<span class="fc" id="L80">            .headers { h -&gt; h.contentSecurityPolicy { it.policyDirectives(&quot;default-src 'none'&quot;) } }</span>
+<span class="fc" id="L81">        return http.build()</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

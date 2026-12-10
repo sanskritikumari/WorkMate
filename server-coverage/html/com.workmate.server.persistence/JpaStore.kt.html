@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JpaStore.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">server</a> &gt; <a href="index.source.html" class="el_package">com.workmate.server.persistence</a> &gt; <span class="el_source">JpaStore.kt</span></div><h1>JpaStore.kt</h1><pre class="source lang-java linenums">package com.workmate.server.persistence
+
+import com.workmate.app.core.network.AnnouncementDto
+import com.workmate.app.core.network.AttendanceDto
+import com.workmate.app.core.network.ExpenseDto
+import com.workmate.app.core.network.HolidayDto
+import com.workmate.app.core.network.LeaveRequestDto
+import com.workmate.app.core.network.OfficeConfigDto
+import com.workmate.app.core.network.RegularizationDto
+import com.workmate.app.core.network.UserDto
+import com.workmate.app.server.StoredRefresh
+import com.workmate.app.server.StoredUser
+import com.workmate.app.server.WorkMateStore
+import com.workmate.server.config.WorkMateProperties
+import org.springframework.stereotype.Component
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** The shared server core's storage port, backed by PostgreSQL through Spring Data JPA. */
+<span class="fc" id="L21">@Component</span>
+<span class="fc" id="L22">class JpaStore(</span>
+<span class="fc" id="L23">    private val props: WorkMateProperties,</span>
+<span class="fc" id="L24">    private val users: UserRepository,</span>
+<span class="fc" id="L25">    private val holidays: HolidayRepository,</span>
+<span class="fc" id="L26">    private val announcements: AnnouncementRepository,</span>
+<span class="fc" id="L27">    private val attendance: AttendanceRepository,</span>
+<span class="fc" id="L28">    private val leaves: LeaveRequestRepository,</span>
+<span class="fc" id="L29">    private val regularizations: RegularizationRepository,</span>
+<span class="fc" id="L30">    private val expenses: ExpenseRepository,</span>
+<span class="fc" id="L31">    private val receipts: ReceiptRepository,</span>
+<span class="fc" id="L32">    private val refreshTokens: RefreshTokenRepository</span>
+) : WorkMateStore {
+
+<span class="fc" id="L35">    private fun UserEntity.toStored() = StoredUser(</span>
+<span class="fc" id="L36">        UserDto(id, name, email, role, designation, department, managerName, phone, location), managerId, passwordHash</span>
+<span class="fc" id="L37">    )</span>
+
+<span class="fc" id="L39">    override fun users() = users.findAll().map { it.toStored() }</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">    override fun user(id: String) = users.findById(id.uppercase()).orElse(null)?.toStored()</span>
+
+    fun putUser(u: StoredUser) {
+<span class="fc" id="L43">        val d = u.user</span>
+<span class="fc" id="L44">        users.save(UserEntity(d.id, d.name, d.email, d.role, d.designation, d.department, u.managerId, d.managerName, d.phone, d.location, u.passwordHash))</span>
+<span class="fc" id="L45">    }</span>
+
+<span class="nc" id="L47">    override fun office() = props.office.let { o -&gt;</span>
+<span class="nc" id="L48">        OfficeConfigDto(o.name, o.latitude, o.longitude, o.radiusMeters, o.workdayStart, o.graceMinutes, o.standardHours, emptyList())</span>
+<span class="nc" id="L49">    }</span>
+<span class="fc" id="L50">    override fun holidays() = holidays.findAll().sortedBy { it.day }.map { HolidayDto(it.day.toString(), it.name) }</span>
+<span class="fc" id="L51">    fun putHoliday(h: HolidayDto) { holidays.save(HolidayEntity(LocalDate.parse(h.date), h.name)) }</span>
+<span class="fc" id="L52">    override fun entitlements() = props.entitlements</span>
+<span class="nc" id="L53">    override fun announcements() = announcements.findAll().map { AnnouncementDto(it.id, it.title, it.body, it.author, it.publishedAt.toString(), it.pinned) }</span>
+<span class="fc" id="L54">    fun putAnnouncement(a: AnnouncementDto) { announcements.save(AnnouncementEntity(a.id, a.title, a.body, a.author, Instant.parse(a.publishedAt), a.pinned)) }</span>
+
+    // ---- attendance
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">    private fun AttendanceEntity.toDto() = AttendanceDto(day.toString(), checkIn.toString(), checkOut?.toString(), mode, distanceMeters, note)</span>
+<span class="fc" id="L59">    override fun attendance(userId: String) = attendance.findByUserId(userId).map { it.toDto() }</span>
+    override fun putAttendance(userId: String, record: AttendanceDto) {
+<span class="fc" id="L61">        val day = LocalDate.parse(record.date)</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        val e = attendance.findByUserIdAndDay(userId, day) ?: AttendanceEntity(userId = userId, day = day)</span>
+<span class="fc" id="L63">        e.checkIn = Instant.parse(record.checkIn)</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        e.checkOut = record.checkOut?.let(Instant::parse)</span>
+<span class="fc" id="L65">        e.mode = record.mode</span>
+<span class="fc" id="L66">        e.distanceMeters = record.distanceMeters</span>
+<span class="fc" id="L67">        e.note = record.note</span>
+<span class="fc" id="L68">        attendance.save(e)</span>
+<span class="fc" id="L69">    }</span>
+
+    // ---- leave
+
+<span class="fc" id="L73">    private fun LeaveRequestEntity.toDto() = LeaveRequestDto(id, employeeId, employeeName, type, fromDate.toString(), toDate.toString(),</span>
+<span class="fc" id="L74">        halfDay, days, reason, status, managerComment, appliedAt.toString())</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">    override fun leavesOf(employeeIds: Set&lt;String&gt;) = if (employeeIds.isEmpty()) emptyList() else leaves.findByEmployeeIdIn(employeeIds).map { it.toDto() }</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">    override fun leave(id: String) = leaves.findById(id).orElse(null)?.toDto()</span>
+    override fun putLeave(request: LeaveRequestDto) {
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        val e = leaves.findById(request.id).orElse(null) ?: LeaveRequestEntity(id = request.id)</span>
+<span class="fc" id="L79">        e.employeeId = request.employeeId; e.employeeName = request.employeeName; e.type = request.type</span>
+<span class="fc" id="L80">        e.fromDate = LocalDate.parse(request.from); e.toDate = LocalDate.parse(request.to); e.halfDay = request.halfDay</span>
+<span class="fc" id="L81">        e.days = request.days; e.reason = request.reason; e.status = request.status; e.managerComment = request.managerComment</span>
+<span class="fc" id="L82">        e.appliedAt = Instant.parse(request.appliedAt)</span>
+<span class="fc" id="L83">        leaves.save(e)</span>
+<span class="fc" id="L84">    }</span>
+
+    // ---- attendance corrections
+
+<span class="fc" id="L88">    private fun RegularizationEntity.toDto() = RegularizationDto(id, employeeId, employeeName, day.toString(), &quot;%02d:%02d&quot;.format(checkIn.hour, checkIn.minute),</span>
+<span class="fc" id="L89">        &quot;%02d:%02d&quot;.format(checkOut.hour, checkOut.minute), reason, status, managerComment, appliedAt.toString())</span>
+    override fun regularizationsOf(employeeIds: Set&lt;String&gt;) =
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        if (employeeIds.isEmpty()) emptyList() else regularizations.findByEmployeeIdIn(employeeIds).map { it.toDto() }</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">    override fun regularization(id: String) = regularizations.findById(id).orElse(null)?.toDto()</span>
+    override fun putRegularization(request: RegularizationDto) {
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        val e = regularizations.findById(request.id).orElse(null) ?: RegularizationEntity(id = request.id)</span>
+<span class="fc" id="L95">        e.employeeId = request.employeeId; e.employeeName = request.employeeName; e.day = LocalDate.parse(request.date)</span>
+<span class="fc" id="L96">        e.checkIn = LocalTime.parse(request.checkIn); e.checkOut = LocalTime.parse(request.checkOut); e.reason = request.reason</span>
+<span class="fc" id="L97">        e.status = request.status; e.managerComment = request.managerComment; e.appliedAt = Instant.parse(request.appliedAt)</span>
+<span class="fc" id="L98">        regularizations.save(e)</span>
+<span class="fc" id="L99">    }</span>
+
+    // ---- expenses
+
+<span class="fc" id="L103">    private fun ExpenseEntity.toDto() = ExpenseDto(id, employeeId, employeeName, category, amountPaise, day.toString(), description, hasReceipt,</span>
+<span class="fc" id="L104">        status, managerComment, appliedAt.toString())</span>
+<span class="pc bpc" id="L105" title="1 of 2 branches missed.">    override fun expensesOf(employeeIds: Set&lt;String&gt;) = if (employeeIds.isEmpty()) emptyList() else expenses.findByEmployeeIdIn(employeeIds).map { it.toDto() }</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">    override fun expense(id: String) = expenses.findById(id).orElse(null)?.toDto()</span>
+    override fun putExpense(claim: ExpenseDto) {
+<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        val e = expenses.findById(claim.id).orElse(null) ?: ExpenseEntity(id = claim.id)</span>
+<span class="fc" id="L109">        e.employeeId = claim.employeeId; e.employeeName = claim.employeeName; e.category = claim.category; e.amountPaise = claim.amountPaise</span>
+<span class="fc" id="L110">        e.day = LocalDate.parse(claim.date); e.description = claim.description; e.hasReceipt = claim.hasReceipt; e.status = claim.status</span>
+<span class="fc" id="L111">        e.managerComment = claim.managerComment; e.appliedAt = Instant.parse(claim.appliedAt)</span>
+<span class="fc" id="L112">        expenses.saveAndFlush(e)          // flushed now so the receipt row can reference it</span>
+<span class="fc" id="L113">    }</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">    override fun receipt(expenseId: String) = receipts.findById(expenseId).orElse(null)?.jpegBase64</span>
+<span class="fc" id="L115">    override fun putReceipt(expenseId: String, jpegBase64: String) { receipts.save(ReceiptEntity(expenseId, jpegBase64)) }</span>
+
+    // ---- refresh tokens
+
+<span class="fc bfc" id="L119" title="All 2 branches covered.">    override fun refreshToken(token: String) = refreshTokens.findById(token).orElse(null)?.let {</span>
+<span class="fc" id="L120">        StoredRefresh(it.token, it.userId, it.family, it.expiresAt.toString(), it.used)</span>
+<span class="fc" id="L121">    }</span>
+    override fun putRefreshToken(token: StoredRefresh) {
+<span class="fc" id="L123">        refreshTokens.save(RefreshTokenEntity(token.token, token.userId, token.family, Instant.parse(token.expiresAt), token.used))</span>
+<span class="fc" id="L124">    }</span>
+<span class="fc" id="L125">    override fun revokeRefreshFamily(family: String) = refreshTokens.deleteByFamily(family)</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

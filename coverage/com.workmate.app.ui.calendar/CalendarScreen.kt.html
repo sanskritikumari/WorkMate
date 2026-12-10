@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CalendarScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.calendar</a> &gt; <span class="el_source">CalendarScreen.kt</span></div><h1>CalendarScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.calendar
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.workmate.app.R
+import com.workmate.app.core.model.AttendanceRecord
+import com.workmate.app.core.model.Holiday
+import com.workmate.app.core.model.LeaveRequest
+import com.workmate.app.core.model.LeaveStatus
+import com.workmate.app.core.model.TeamLeave
+import com.workmate.app.core.rules.CalendarRules
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.AttendanceRepository
+import com.workmate.app.data.CalendarRepository
+import com.workmate.app.data.LeaveRepository
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.label
+import com.workmate.app.ui.theme.LocalStatusColors
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
+import javax.inject.Inject
+
+<span class="fc" id="L80">data class CalendarUiState(</span>
+<span class="fc" id="L81">    val month: YearMonth,</span>
+<span class="fc" id="L82">    val selected: LocalDate,</span>
+<span class="fc" id="L83">    val today: LocalDate,</span>
+<span class="fc" id="L84">    val cells: List&lt;LocalDate?&gt; = emptyList(),</span>
+<span class="pc" id="L85">    val holidays: List&lt;Holiday&gt; = emptyList(),</span>
+<span class="pc" id="L86">    val myLeaves: List&lt;LeaveRequest&gt; = emptyList(),</span>
+<span class="pc" id="L87">    val attended: List&lt;AttendanceRecord&gt; = emptyList(),</span>
+<span class="pc" id="L88">    val team: List&lt;TeamLeave&gt; = emptyList(),</span>
+<span class="fc" id="L89">    val teamUnavailable: Boolean = false</span>
+) {
+<span class="fc" id="L91">    fun holiday(d: LocalDate) = holidays.firstOrNull { it.date == d }</span>
+<span class="pc bpc" id="L92" title="3 of 8 branches missed.">    fun myLeave(d: LocalDate) = myLeaves.firstOrNull { (it.status == LeaveStatus.APPROVED || it.status == LeaveStatus.PENDING) &amp;&amp; !d.isBefore(it.from) &amp;&amp; !d.isAfter(it.to) }</span>
+<span class="fc" id="L93">    fun attendance(d: LocalDate) = attended.firstOrNull { it.date == d }</span>
+<span class="fc" id="L94">    fun teamOn(d: LocalDate) = team.filter { it.covers(d) }</span>
+<span class="fc" id="L95">}</span>
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+<span class="fc" id="L99">class CalendarViewModel @Inject constructor(</span>
+<span class="fc" id="L100">    private val calendar: CalendarRepository,</span>
+    attendance: AttendanceRepository,
+    leave: LeaveRepository,
+    session: SessionStore,
+<span class="fc" id="L104">    private val time: TimeProvider</span>
+<span class="fc" id="L105">) : ViewModel() {</span>
+<span class="fc" id="L106">    private val month = MutableStateFlow(YearMonth.from(time.today()))</span>
+<span class="fc" id="L107">    private val selected = MutableStateFlow(time.today())</span>
+<span class="fc" id="L108">    private val team = MutableStateFlow&lt;Pair&lt;YearMonth, List&lt;TeamLeave&gt;?&gt;&gt;(month.value to null)</span>
+
+<span class="fc" id="L110">    val state: StateFlow&lt;CalendarUiState&gt; = combine(</span>
+<span class="pc bpc" id="L111" title="3 of 6 branches missed.">        combine(month, selected, session.officeConfig, leave.observeMine()) { m, s, o, l -&gt; Quad(m, s, o?.holidays.orEmpty(), l) },</span>
+<span class="fc" id="L112">        month.flatMapLatest { attendance.observeMonth(it) },</span>
+<span class="fc" id="L113">        team</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">    ) { (m, s, holidays, leaves), att, (teamMonth, teamLeaves) -&gt;</span>
+<span class="fc" id="L115">        CalendarUiState(</span>
+<span class="fc" id="L116">            month = m, selected = s, today = time.today(), cells = CalendarRules.monthGrid(m),</span>
+<span class="fc" id="L117">            holidays = holidays, myLeaves = leaves, attended = att,</span>
+<span class="fc bfc" id="L118" title="All 4 branches covered.">            team = if (teamMonth == m) teamLeaves.orEmpty() else emptyList(),</span>
+<span class="fc bfc" id="L119" title="All 4 branches covered.">            teamUnavailable = teamMonth == m &amp;&amp; teamLeaves == null</span>
+        )
+<span class="fc" id="L121">    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarUiState(month.value, selected.value, time.today()))</span>
+
+<span class="pc" id="L123">    private data class Quad(val m: YearMonth, val s: LocalDate, val h: List&lt;Holiday&gt;, val l: List&lt;LeaveRequest&gt;)</span>
+
+<span class="fc" id="L125">    init { loadTeam() }</span>
+
+<span class="nc" id="L127">    fun select(d: LocalDate) { selected.value = d }</span>
+<span class="fc" id="L128">    fun previous() { month.value = month.value.minusMonths(1); selected.value = month.value.atDay(1); loadTeam() }</span>
+<span class="nc" id="L129">    fun next() { month.value = month.value.plusMonths(1); selected.value = month.value.atDay(1); loadTeam() }</span>
+
+    private fun loadTeam() {
+<span class="fc" id="L132">        val m = month.value</span>
+<span class="fc" id="L133">        team.value = m to calendar.cached(m)</span>
+<span class="pc bpc" id="L134" title="2 of 4 branches missed.">        viewModelScope.launch { team.value = m to calendar.teamLeaves(m).getOrNull() }</span>
+<span class="fc" id="L135">    }</span>
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+<span class="pc bpc" id="L140" title="9 of 20 branches missed.">fun CalendarScreen(onBack: () -&gt; Unit, vm: CalendarViewModel = hiltViewModel()) {</span>
+<span class="fc" id="L141">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="fc" id="L142">    val status = LocalStatusColors.current</span>
+<span class="fc" id="L143">    val holidayColor = MaterialTheme.colorScheme.secondary</span>
+<span class="fc" id="L144">    val leaveColor = MaterialTheme.colorScheme.primary</span>
+<span class="fc" id="L145">    val teamColor = MaterialTheme.colorScheme.tertiary</span>
+<span class="fc" id="L146">    val attendedColor = status.onSuccess</span>
+
+<span class="fc" id="L148">    Column(Modifier.fillMaxSize()) {</span>
+<span class="pc bpc" id="L149" title="5 of 8 branches missed.">        TopAppBar(title = { Text(stringResource(R.string.calendar_title)) },</span>
+<span class="pc bpc" id="L150" title="8 of 16 branches missed.">            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } })</span>
+<span class="fc" id="L151">        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag(&quot;calendar&quot;)) {</span>
+<span class="fc" id="L152">            Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="pc bpc" id="L153" title="3 of 8 branches missed.">                IconButton(onClick = vm::previous, modifier = Modifier.testTag(&quot;cal_prev&quot;)) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.month_previous)) }</span>
+<span class="fc" id="L154">                Text(Format.month(state.month), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).testTag(&quot;cal_title&quot;))</span>
+<span class="pc bpc" id="L155" title="3 of 8 branches missed.">                IconButton(onClick = vm::next, modifier = Modifier.testTag(&quot;cal_next&quot;)) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.month_next)) }</span>
+<span class="fc" id="L156">            }</span>
+<span class="fc" id="L157">            Row(Modifier.fillMaxWidth()) {</span>
+<span class="fc" id="L158">                DayOfWeek.entries.forEach { d -&gt;</span>
+<span class="fc" id="L159">                    Text(d.getDisplayName(TextStyle.NARROW, Locale.getDefault()), Modifier.weight(1f), textAlign = TextAlign.Center,</span>
+<span class="fc" id="L160">                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L161">                }</span>
+<span class="fc" id="L162">            }</span>
+<span class="fc" id="L163">            state.cells.chunked(7).forEach { week -&gt;</span>
+<span class="fc" id="L164">                Row(Modifier.fillMaxWidth()) {</span>
+<span class="fc" id="L165">                    week.forEach { d -&gt;</span>
+<span class="fc" id="L166">                        Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp)) {</span>
+<span class="pc bfc" id="L167" title="All 2 branches covered.">                            if (d != null) DayCell(d, state, holidayColor, leaveColor, teamColor, attendedColor, onClick = { vm.select(d) })</span>
+<span class="fc" id="L168">                        }</span>
+<span class="fc" id="L169">                    }</span>
+<span class="fc" id="L170">                }</span>
+<span class="fc" id="L171">            }</span>
+<span class="fc" id="L172">            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 8.dp)) {</span>
+<span class="fc" id="L173">                Legend(holidayColor, stringResource(R.string.legend_holiday)); Legend(leaveColor, stringResource(R.string.legend_my_leave))</span>
+<span class="fc" id="L174">                Legend(teamColor, stringResource(R.string.legend_team_leave)); Legend(attendedColor, stringResource(R.string.legend_attended))</span>
+<span class="fc" id="L175">            }</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">            if (state.teamUnavailable) Text(stringResource(R.string.calendar_team_offline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L177">            DayDetails(state)</span>
+<span class="fc" id="L178">            Spacer(Modifier.size(24.dp))</span>
+<span class="fc" id="L179">        }</span>
+<span class="fc" id="L180">    }</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L184" title="1 of 2 branches missed.">private fun DayCell(d: LocalDate, s: CalendarUiState, holiday: Color, leave: Color, team: Color, attended: Color, onClick: () -&gt; Unit) {</span>
+<span class="fc" id="L185">    val isSelected = d == s.selected</span>
+<span class="fc bfc" id="L186" title="All 4 branches covered.">    val weekend = d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY</span>
+<span class="fc" id="L187">    val markers = buildList {</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (s.holiday(d) != null) add(holiday)</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (s.myLeave(d) != null) add(leave)</span>
+<span class="fc bfc" id="L190" title="All 4 branches covered.">        if (s.teamOn(d).isNotEmpty()) add(team)</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (s.attendance(d) != null) add(attended)</span>
+<span class="fc" id="L192">    }</span>
+<span class="fc" id="L193">    Column(</span>
+<span class="fc" id="L194">        Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">            .then(if (d == s.today) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)</span>
+<span class="fc" id="L197">            .clickable(onClick = onClick)</span>
+<span class="fc" id="L198">            .semantics { contentDescription = Format.day(d) }</span>
+<span class="fc" id="L199">            .testTag(&quot;cal_$d&quot;),</span>
+<span class="fc" id="L200">        horizontalAlignment = Alignment.CenterHorizontally,</span>
+<span class="fc" id="L201">        verticalArrangement = Arrangement.Center</span>
+    ) {
+<span class="fc" id="L203">        Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.bodyMedium,</span>
+<span class="fc bfc" id="L204" title="All 4 branches covered.">            color = if (weekend || s.holiday(d) != null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)</span>
+<span class="fc" id="L205">        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { markers.forEach { Box(Modifier.size(5.dp).clip(CircleShape).background(it)) } }</span>
+<span class="fc" id="L206">    }</span>
+<span class="fc" id="L207">}</span>
+
+@Composable
+<span class="pc bpc" id="L210" title="4 of 14 branches missed.">private fun Legend(color: Color, text: String) {</span>
+<span class="fc" id="L211">    Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L212">        Box(Modifier.size(8.dp).clip(CircleShape).background(color)); Spacer(Modifier.width(4.dp))</span>
+<span class="fc" id="L213">        Text(text, style = MaterialTheme.typography.labelSmall)</span>
+<span class="fc" id="L214">    }</span>
+<span class="pc bpc" id="L215" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">private fun DayDetails(s: CalendarUiState) {</span>
+<span class="fc" id="L219">    val d = s.selected</span>
+<span class="fc" id="L220">    Column(Modifier.fillMaxWidth().padding(top = 8.dp).testTag(&quot;cal_details&quot;), verticalArrangement = Arrangement.spacedBy(6.dp)) {</span>
+<span class="fc" id="L221">        Text(Format.day(d), style = MaterialTheme.typography.titleMedium)</span>
+<span class="fc" id="L222">        var any = false</span>
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">        s.holiday(d)?.let { any = true; Text(stringResource(R.string.holiday_note, it.name), color = MaterialTheme.colorScheme.secondary) }</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">        s.myLeave(d)?.let { any = true; Text(stringResource(R.string.you_on_leave, label(it.type), label(it.status))) }</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">        s.attendance(d)?.let { r -&gt;</span>
+<span class="nc" id="L226">            any = true</span>
+<span class="nc bnc" id="L227" title="All 4 branches missed.">            val times = r.checkOut?.let { stringResource(R.string.time_range, Format.time(r.checkIn), Format.time(it)) } ?: stringResource(R.string.in_at, Format.time(r.checkIn))</span>
+<span class="nc" id="L228">            Text(stringResource(R.string.you_attended, times))</span>
+<span class="nc" id="L229">        }</span>
+<span class="fc" id="L230">        s.teamOn(d).forEach { t -&gt;</span>
+<span class="fc" id="L231">            any = true</span>
+<span class="pc bpc" id="L232" title="1 of 2 branches missed.">            Text(stringResource(R.string.teammate_leave, t.employeeName, label(t.status)) + if (t.halfDay) stringResource(R.string.half_day_suffix) else &quot;&quot;,</span>
+<span class="fc" id="L233">                modifier = Modifier.testTag(&quot;team_leave_${t.employeeId}&quot;))</span>
+<span class="fc" id="L234">        }</span>
+<span class="fc bfc" id="L235" title="All 2 branches covered.">        if (!any) Text(stringResource(R.string.no_events), color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="fc" id="L236">    }</span>
+<span class="fc" id="L237">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

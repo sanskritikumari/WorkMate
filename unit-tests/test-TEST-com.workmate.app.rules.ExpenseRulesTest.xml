@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.workmate.app.rules.ExpenseRulesTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-10T06:11:10" hostname="runnervm5g69j" time="0.097">
+  <properties/>
+  <testcase name="category limits" classname="com.workmate.app.rules.ExpenseRulesTest" time="0.053"/>
+  <testcase name="amount, date and description" classname="com.workmate.app.rules.ExpenseRulesTest" time="0.016"/>
+  <testcase name="money is formatted with Indian digit grouping" classname="com.workmate.app.rules.ExpenseRulesTest" time="0.001"/>
+  <testcase name="typed amounts are parsed into paise" classname="com.workmate.app.rules.ExpenseRulesTest" time="0.02"/>
+  <testcase name="small claim without receipt is fine" classname="com.workmate.app.rules.ExpenseRulesTest" time="0.0"/>
+  <testcase name="receipt is required above 500 rupees" classname="com.workmate.app.rules.ExpenseRulesTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

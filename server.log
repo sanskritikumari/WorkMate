@@ -1,0 +1,44 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.5)
+
+2026-12-10T06:12:26.397Z  INFO 2715 --- [workmate-server] [           main] c.w.server.WorkMateServerApplicationKt   : Starting WorkMateServerApplicationKt using Java 17.0.21.1 with PID 2715 (/home/runner/work/WorkMate/WorkMate/server/build/libs/workmate-server.jar started by runner in /home/runner/work/WorkMate/WorkMate)
+2026-12-10T06:12:26.403Z  INFO 2715 --- [workmate-server] [           main] c.w.server.WorkMateServerApplicationKt   : The following 1 profile is active: "dev"
+2026-12-10T06:12:27.553Z  INFO 2715 --- [workmate-server] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-10T06:12:27.609Z  INFO 2715 --- [workmate-server] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 50 ms. Found 9 JPA repository interfaces.
+2026-12-10T06:12:28.341Z  INFO 2715 --- [workmate-server] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-12-10T06:12:28.352Z  INFO 2715 --- [workmate-server] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-10T06:12:28.353Z  INFO 2715 --- [workmate-server] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-12-10T06:12:28.383Z  INFO 2715 --- [workmate-server] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-10T06:12:28.384Z  INFO 2715 --- [workmate-server] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1910 ms
+2026-12-10T06:12:28.781Z  INFO 2715 --- [workmate-server] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-10T06:12:28.938Z  INFO 2715 --- [workmate-server] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:workmate user=SA
+2026-12-10T06:12:28.941Z  INFO 2715 --- [workmate-server] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-10T06:12:28.993Z  INFO 2715 --- [workmate-server] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:h2:mem:workmate (H2 2.2)
+2026-12-10T06:12:29.004Z  WARN 2715 --- [workmate-server] [           main] o.f.c.internal.database.base.Database    : Flyway upgrade recommended: H2 2.2.224 is newer than this version of Flyway and support has not been tested. The latest supported version of H2 is 2.2.220.
+2026-12-10T06:12:29.019Z  INFO 2715 --- [workmate-server] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-10T06:12:29.021Z  INFO 2715 --- [workmate-server] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 1 migration (execution time 00:00.009s)
+2026-12-10T06:12:29.028Z  INFO 2715 --- [workmate-server] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-10T06:12:29.063Z  INFO 2715 --- [workmate-server] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-10T06:12:29.074Z  INFO 2715 --- [workmate-server] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - init"
+2026-12-10T06:12:29.109Z  INFO 2715 --- [workmate-server] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 1 migration to schema "public", now at version v1 (execution time 00:00.021s)
+2026-12-10T06:12:29.182Z  INFO 2715 --- [workmate-server] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-10T06:12:29.229Z  INFO 2715 --- [workmate-server] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-10T06:12:29.258Z  INFO 2715 --- [workmate-server] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-10T06:12:29.549Z  INFO 2715 --- [workmate-server] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-10T06:12:30.331Z  INFO 2715 --- [workmate-server] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-10T06:12:30.349Z  INFO 2715 --- [workmate-server] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-10T06:12:31.021Z  INFO 2715 --- [workmate-server] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-10T06:12:31.735Z  INFO 2715 --- [workmate-server] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-12-10T06:12:32.168Z  INFO 2715 --- [workmate-server] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path '/'
+2026-12-10T06:12:32.191Z  INFO 2715 --- [workmate-server] [           main] c.w.server.WorkMateServerApplicationKt   : Started WorkMateServerApplicationKt in 6.631 seconds (process running for 7.546)
+2026-12-10T06:12:32.681Z  INFO 2715 --- [workmate-server] [           main] com.workmate.server.demo.DemoSeeder      : Demo data loaded: 12 people, sign in with E1001 / E1002 / M2001 and password demo123
+2026-12-10T06:12:32.762Z  INFO 2715 --- [workmate-server] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-10T06:12:32.762Z  INFO 2715 --- [workmate-server] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-10T06:12:32.764Z  INFO 2715 --- [workmate-server] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms

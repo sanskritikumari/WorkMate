@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WorkMateWidget.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.widget</a> &gt; <span class="el_source">WorkMateWidget.kt</span></div><h1>WorkMateWidget.kt</h1><pre class="source lang-java linenums">package com.workmate.app.widget
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.Button
+import androidx.glance.ButtonDefaults
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionStartActivity
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import com.workmate.app.MainActivity
+import com.workmate.app.R
+import com.workmate.app.core.location.LocationProvider
+import com.workmate.app.core.model.AttendanceRecord
+import com.workmate.app.core.model.WorkMode
+import com.workmate.app.core.notify.AndroidNotifier
+import com.workmate.app.core.rules.AttendanceRules
+import com.workmate.app.core.security.SessionStore
+import com.workmate.app.core.util.TimeProvider
+import com.workmate.app.data.AttendanceRepository
+import com.workmate.app.data.SyncCoordinator
+import com.workmate.app.ui.components.Format
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface WidgetEntryPoint {
+    fun session(): SessionStore
+    fun attendance(): AttendanceRepository
+    fun location(): LocationProvider
+    fun sync(): SyncCoordinator
+    fun time(): TimeProvider
+}
+
+/** What the widget shows; computed outside the composable so it can be unit-tested. */
+sealed interface WidgetState {
+    data object SignedOut : WidgetState
+    data object NotCheckedIn : WidgetState
+<span class="pc" id="L77">    data class Working(val since: String, val mode: WorkMode, val pendingSync: Boolean) : WidgetState</span>
+<span class="pc" id="L78">    data class Done(val hours: String) : WidgetState</span>
+
+    companion object {
+<span class="fc" id="L81">        fun of(signedIn: Boolean, today: AttendanceRecord?, now: java.time.Instant): WidgetState = when {</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">            !signedIn -&gt; SignedOut</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">            today == null -&gt; NotCheckedIn</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">            today.checkOut == null -&gt; Working(Format.time(today.checkIn), today.mode, today.syncState != com.workmate.app.core.model.SyncState.SYNCED)</span>
+<span class="fc" id="L85">            else -&gt; Done(Format.hours(AttendanceRules.hoursWorked(today, now)))</span>
+<span class="fc" id="L86">        }</span>
+    }
+}
+
+/** Home-screen widget: today's status and a one-tap check-in / check-out. */
+<span class="fc" id="L91">class WorkMateWidget : GlanceAppWidget() {</span>
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+<span class="nc" id="L93">        val ep = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)</span>
+<span class="nc" id="L94">        ep.session().ensureLoaded()</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">        val state = WidgetState.of(ep.session().currentUser() != null, ep.attendance().observeToday().first(), ep.time().now())</span>
+<span class="nc bnc" id="L96" title="All 16 branches missed.">        provideContent { GlanceTheme { Content(context, state) } }</span>
+    }
+
+    @Composable
+<span class="nc bnc" id="L100" title="All 2 branches missed.">    private fun Content(context: Context, state: WidgetState) {</span>
+<span class="nc" id="L101">        val brand = ColorProvider(day = Color(0xFF2F3C9E), night = Color(0xFFBAC3FF))</span>
+<span class="nc" id="L102">        val onBrand = ColorProvider(day = Color.White, night = Color(0xFF0F1D80))</span>
+<span class="nc" id="L103">        val openApp = actionStartActivity&lt;MainActivity&gt;()</span>
+<span class="nc bnc" id="L104" title="All 4 branches missed.">        Column(</span>
+<span class="nc" id="L105">            modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.surface).cornerRadius(20.dp).padding(14.dp).clickable(openApp),</span>
+<span class="nc" id="L106">            verticalAlignment = Alignment.CenterVertically</span>
+<span class="nc" id="L107">        ) {</span>
+<span class="nc" id="L108">            Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L109">                Image(ImageProvider(R.drawable.ic_notification), null, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(brand))</span>
+<span class="nc" id="L110">                Spacer(GlanceModifier.width(6.dp))</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">                Text(context.getString(R.string.widget_title), style = TextStyle(fontWeight = FontWeight.Bold, color = brand, fontSize = 14.sp))</span>
+<span class="nc" id="L112">            }</span>
+<span class="nc" id="L113">            Spacer(GlanceModifier.height(6.dp))</span>
+<span class="nc" id="L114">            val text = when (state) {</span>
+<span class="nc bnc" id="L115" title="All 2 branches missed.">                WidgetState.SignedOut -&gt; context.getString(R.string.widget_signed_out)</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">                WidgetState.NotCheckedIn -&gt; context.getString(R.string.widget_not_checked_in)</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">                is WidgetState.Working -&gt; context.getString(R.string.widget_working, state.since, state.mode.label) +</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">                    if (state.pendingSync) &quot; · &quot; + context.getString(R.string.widget_pending) else &quot;&quot;</span>
+<span class="nc" id="L119">                is WidgetState.Done -&gt; context.getString(R.string.widget_done, state.hours)</span>
+            }
+<span class="nc" id="L121">            Text(text, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 15.sp))</span>
+<span class="nc" id="L122">            Spacer(GlanceModifier.height(10.dp))</span>
+<span class="nc" id="L123">            val colors = ButtonDefaults.buttonColors(backgroundColor = brand, contentColor = onBrand)</span>
+<span class="nc" id="L124">            when (state) {</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">                WidgetState.NotCheckedIn -&gt; Button(context.getString(R.string.check_in), actionRunCallback&lt;CheckInAction&gt;(), GlanceModifier.fillMaxWidth(), colors = colors)</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">                is WidgetState.Working -&gt; Button(context.getString(R.string.check_out), actionRunCallback&lt;CheckOutAction&gt;(), GlanceModifier.fillMaxWidth(), colors = colors)</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                WidgetState.SignedOut -&gt; Button(context.getString(R.string.widget_open), openApp, GlanceModifier.fillMaxWidth(), colors = colors)</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">                is WidgetState.Done -&gt; Unit</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">            }</span>
+<span class="nc" id="L130">        }</span>
+<span class="nc" id="L131">    }</span>
+}
+
+<span class="fc" id="L134">class WorkMateWidgetReceiver : GlanceAppWidgetReceiver() {</span>
+<span class="pc" id="L135">    override val glanceAppWidget: GlanceAppWidget = WorkMateWidget()</span>
+}
+
+/**
+ * Check in from the home screen. At the office it completes right away; anywhere else a note is
+ * needed, so the app opens on the check-in step instead.
+ */
+<span class="nc" id="L142">class CheckInAction : ActionCallback {</span>
+<span class="nc" id="L143">    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {</span>
+<span class="nc" id="L144">        val ep = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)</span>
+<span class="nc" id="L145">        ep.session().ensureLoaded()</span>
+<span class="nc bnc" id="L146" title="All 4 branches missed.">        val geo = if (ep.location().hasPermission()) runCatching { ep.attendance().locate() }.getOrNull() else null</span>
+<span class="nc bnc" id="L147" title="All 4 branches missed.">        if (geo == null || geo.mode == WorkMode.REMOTE) {</span>
+<span class="nc" id="L148">            context.startActivity(Intent(context, MainActivity::class.java)</span>
+<span class="nc" id="L149">                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)</span>
+<span class="nc" id="L150">                .putExtra(AndroidNotifier.EXTRA_DESTINATION, &quot;checkin&quot;))</span>
+<span class="nc" id="L151">            return</span>
+        }
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        ep.attendance().checkIn(geo, &quot;&quot;)</span>
+<span class="nc" id="L154">        ep.sync().requestSync()</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        WorkMateWidget().updateAll(context)</span>
+<span class="nc" id="L156">    }</span>
+}
+
+<span class="nc" id="L159">class CheckOutAction : ActionCallback {</span>
+<span class="nc" id="L160">    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {</span>
+<span class="nc" id="L161">        val ep = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)</span>
+<span class="nc" id="L162">        ep.session().ensureLoaded()</span>
+<span class="nc bnc" id="L163" title="All 2 branches missed.">        ep.attendance().checkOut()</span>
+<span class="nc" id="L164">        ep.sync().requestSync()</span>
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        WorkMateWidget().updateAll(context)</span>
+<span class="nc" id="L166">    }</span>
+}
+
+/** Redraws every placed widget after attendance or the session changes. */
+<span class="fc" id="L170">@Singleton</span>
+<span class="fc" id="L171">class WidgetRefresher @Inject constructor(@ApplicationContext private val context: Context) {</span>
+<span class="pc" id="L172">    suspend fun refresh() { runCatching { WorkMateWidget().updateAll(context) } }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LoginScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.login</a> &gt; <span class="el_source">LoginScreen.kt</span></div><h1>LoginScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.login
+
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.workmate.app.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.WorkOutline
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workmate.app.ui.components.LoadingButton
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+<span class="pc bpc" id="L61" title="8 of 14 branches missed.">fun LoginScreen(vm: LoginViewModel = hiltViewModel()) {</span>
+<span class="fc" id="L62">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="pc" id="L63">    var showPassword by rememberSaveable { mutableStateOf(false) }</span>
+<span class="fc" id="L64">    val focus = LocalFocusManager.current</span>
+
+<span class="fc" id="L66">    Box(Modifier.fillMaxSize().systemBarsPadding().imePadding(), contentAlignment = Alignment.Center) {</span>
+<span class="fc" id="L67">        Column(</span>
+<span class="fc" id="L68">            Modifier.widthIn(max = 460.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),</span>
+<span class="fc" id="L69">            verticalArrangement = Arrangement.spacedBy(16.dp)</span>
+        ) {
+<span class="fc" id="L71">            Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(18.dp), modifier = Modifier.size(64.dp)) {</span>
+<span class="pc bpc" id="L72" title="4 of 6 branches missed.">                Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.WorkOutline, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp)) }</span>
+<span class="fc" id="L73">            }</span>
+<span class="fc" id="L74">            Text(&quot;WorkMate&quot;, style = MaterialTheme.typography.headlineMedium)</span>
+<span class="fc" id="L75">            Text(stringResource(R.string.app_tagline), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+
+<span class="fc" id="L77">            OutlinedTextField(</span>
+<span class="fc" id="L78">                value = state.employeeId, onValueChange = vm::onIdChange,</span>
+<span class="pc bpc" id="L79" title="13 of 16 branches missed.">                label = { Text(stringResource(R.string.login_employee_id)) }, placeholder = { Text(stringResource(R.string.login_id_hint)) },</span>
+<span class="pc bpc" id="L80" title="5 of 8 branches missed.">                leadingIcon = { Icon(Icons.Outlined.Badge, null) }, singleLine = true,</span>
+<span class="fc" id="L81">                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),</span>
+<span class="fc" id="L82">                modifier = Modifier.fillMaxWidth().testTag(&quot;login_id&quot;)</span>
+            )
+<span class="fc" id="L84">            OutlinedTextField(</span>
+<span class="fc" id="L85">                value = state.password, onValueChange = vm::onPasswordChange,</span>
+<span class="pc bpc" id="L86" title="10 of 16 branches missed.">                label = { Text(stringResource(R.string.login_password)) }, leadingIcon = { Icon(Icons.Outlined.Lock, null) }, singleLine = true,</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),</span>
+<span class="fc" id="L88">                trailingIcon = {</span>
+<span class="pc bpc" id="L89" title="7 of 10 branches missed.">                    IconButton(onClick = { showPassword = !showPassword }) {</span>
+<span class="pc bpc" id="L90" title="5 of 10 branches missed.">                        Icon(if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">                            contentDescription = stringResource(if (showPassword) R.string.login_hide_password else R.string.login_show_password))</span>
+<span class="pc" id="L92">                    }</span>
+<span class="fc" id="L93">                },</span>
+<span class="fc" id="L94">                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),</span>
+<span class="pc" id="L95">                keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); vm.login() }),</span>
+<span class="fc" id="L96">                modifier = Modifier.fillMaxWidth().testTag(&quot;login_password&quot;)</span>
+            )
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">            state.error?.let {</span>
+<span class="nc" id="L99">                Text(it.resolve(LocalContext.current), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,</span>
+<span class="nc" id="L100">                    modifier = Modifier.testTag(&quot;login_error&quot;).semantics { liveRegion = LiveRegionMode.Polite })</span>
+<span class="nc" id="L101">            }</span>
+<span class="pc" id="L102">            LoadingButton(stringResource(R.string.login_sign_in), state.loading, onClick = { focus.clearFocus(); vm.login() }, modifier = Modifier.fillMaxWidth().testTag(&quot;login_button&quot;))</span>
+
+<span class="pc bpc" id="L104" title="2 of 4 branches missed.">            if (state.demoAccounts.isNotEmpty()) {</span>
+<span class="fc" id="L105">                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(16.dp)) {</span>
+<span class="pc bpc" id="L106" title="4 of 6 branches missed.">                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="fc" id="L107">                        Text(stringResource(R.string.login_demo_title), style = MaterialTheme.typography.titleSmall)</span>
+<span class="fc" id="L108">                        Text(stringResource(R.string.login_demo_hint), style = MaterialTheme.typography.bodySmall)</span>
+<span class="fc" id="L109">                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {</span>
+<span class="fc" id="L110">                            state.demoAccounts.forEach { a -&gt;</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">                                val role = stringResource(if (a.manager) R.string.role_manager else R.string.role_employee)</span>
+<span class="fc" id="L112">                                val cd = stringResource(R.string.login_demo_cd, a.name, role)</span>
+<span class="fc" id="L113">                                AssistChip(</span>
+<span class="nc" id="L114">                                    onClick = { vm.useDemo(a) },</span>
+<span class="pc bpc" id="L115" title="5 of 8 branches missed.">                                    label = { Text(&quot;${a.name.substringBefore(' ')} · $role&quot;) },</span>
+<span class="fc" id="L116">                                    modifier = Modifier.testTag(&quot;demo_${a.id}&quot;).semantics { contentDescription = cd }</span>
+                                )
+<span class="fc" id="L118">                            }</span>
+<span class="fc" id="L119">                        }</span>
+<span class="pc" id="L120">                    }</span>
+<span class="fc" id="L121">                }</span>
+            }
+<span class="fc" id="L123">        }</span>
+<span class="fc" id="L124">    }</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>

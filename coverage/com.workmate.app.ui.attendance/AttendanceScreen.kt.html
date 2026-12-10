@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AttendanceScreen.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">mockDebug</a> &gt; <a href="index.source.html" class="el_package">com.workmate.app.ui.attendance</a> &gt; <span class="el_source">AttendanceScreen.kt</span></div><h1>AttendanceScreen.kt</h1><pre class="source lang-java linenums">package com.workmate.app.ui.attendance
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.workmate.app.R
+import com.workmate.app.core.model.RegularizationRequest
+import com.workmate.app.core.model.WorkMode
+import com.workmate.app.core.rules.MonthSummary
+import com.workmate.app.ui.components.Format
+import com.workmate.app.ui.components.LeaveStatusPill
+import com.workmate.app.ui.components.Pill
+import com.workmate.app.ui.components.SectionCard
+import com.workmate.app.ui.components.ShowMessages
+import com.workmate.app.ui.components.SyncPill
+import com.workmate.app.ui.components.label
+import com.workmate.app.ui.theme.LocalStatusColors
+import java.time.LocalDate
+
+@Composable
+<span class="pc bpc" id="L52" title="12 of 20 branches missed.">fun AttendanceScreen(onFix: (LocalDate) -&gt; Unit, vm: AttendanceViewModel = hiltViewModel()) {</span>
+<span class="fc" id="L53">    val state by vm.state.collectAsStateWithLifecycle()</span>
+<span class="fc" id="L54">    ShowMessages(vm.messages.flow)</span>
+
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">    LazyColumn(Modifier.fillMaxSize().testTag(&quot;attendance_list&quot;), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="fc" id="L57">        item {</span>
+<span class="pc bpc" id="L58" title="4 of 6 branches missed.">            Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L59">                IconButton(onClick = vm::previous, modifier = Modifier.testTag(&quot;month_prev&quot;)) {</span>
+<span class="pc bpc" id="L60" title="3 of 8 branches missed.">                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.month_previous))</span>
+<span class="fc" id="L61">                }</span>
+<span class="fc" id="L62">                Text(Format.month(state.month), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,</span>
+<span class="fc" id="L63">                    modifier = Modifier.weight(1f).semantics { heading() }.testTag(&quot;month_title&quot;))</span>
+<span class="fc" id="L64">                IconButton(onClick = vm::next, enabled = state.canGoNext, modifier = Modifier.testTag(&quot;month_next&quot;)) {</span>
+<span class="pc bpc" id="L65" title="3 of 8 branches missed.">                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.month_next))</span>
+<span class="fc" id="L66">                }</span>
+<span class="fc" id="L67">            }</span>
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())</span>
+<span class="fc" id="L69">        }</span>
+<span class="pc bpc" id="L70" title="5 of 10 branches missed.">        state.summary?.let { s -&gt; item { SummaryCard(s) } }</span>
+<span class="pc bpc" id="L71" title="10 of 12 branches missed.">        if (state.corrections.isNotEmpty()) item { CorrectionsCard(state.corrections) }</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (state.days.isEmpty()) item {</span>
+<span class="pc bpc" id="L73" title="3 of 8 branches missed.">            Text(stringResource(R.string.nothing_recorded), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp))</span>
+<span class="fc" id="L74">        }</span>
+<span class="fc" id="L75">        items(state.days, key = { it.date.toString() }) { row -&gt;</span>
+            val pending = state.corrections.any { it.date == row.date &amp;&amp; it.status == com.workmate.app.core.model.LeaveStatus.PENDING }
+<span class="nc" id="L77">            DayItem(row, canFix = !pending &amp;&amp; (row is DayRow.Absent || row is DayRow.Worked), onFix = { onFix(row.date) })</span>
+        }
+<span class="fc" id="L79">    }</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">}</span>
+
+@Composable
+<span class="nc bnc" id="L83" title="All 2 branches missed.">private fun CorrectionsCard(items: List&lt;RegularizationRequest&gt;) {</span>
+<span class="nc bnc" id="L84" title="All 4 branches missed.">    SectionCard(stringResource(R.string.corrections), modifier = Modifier.testTag(&quot;corrections&quot;)) {</span>
+<span class="nc bnc" id="L85" title="All 6 branches missed.">        items.forEach { r -&gt;</span>
+<span class="nc" id="L86">            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag(&quot;correction_${r.id}&quot;)) {</span>
+<span class="nc" id="L87">                Column(Modifier.weight(1f)) {</span>
+<span class="nc" id="L88">                    Text(&quot;${Format.day(r.date)} · ${&quot;%02d:%02d&quot;.format(r.checkIn.hour, r.checkIn.minute)}–${&quot;%02d:%02d&quot;.format(r.checkOut.hour, r.checkOut.minute)}&quot;,</span>
+<span class="nc" id="L89">                        style = MaterialTheme.typography.bodyLarge)</span>
+<span class="nc" id="L90">                    Text(r.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">                    r.managerComment?.let { Text(stringResource(R.string.manager_said, it), style = MaterialTheme.typography.bodySmall) }</span>
+<span class="nc" id="L92">                }</span>
+<span class="nc" id="L93">                Column(horizontalAlignment = Alignment.End) {</span>
+<span class="nc" id="L94">                    LeaveStatusPill(r.status)</span>
+<span class="nc" id="L95">                    SyncPill(r.syncState)</span>
+<span class="nc" id="L96">                }</span>
+<span class="nc" id="L97">            }</span>
+<span class="nc" id="L98">        }</span>
+<span class="nc" id="L99">    }</span>
+<span class="nc" id="L100">}</span>
+
+@Composable
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">private fun SummaryCard(s: MonthSummary) {</span>
+<span class="pc bpc" id="L104" title="2 of 4 branches missed.">    SectionCard(stringResource(R.string.summary), modifier = Modifier.testTag(&quot;month_summary&quot;)) {</span>
+<span class="pc bpc" id="L105" title="4 of 6 branches missed.">        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="fc" id="L106">            Stat(stringResource(R.string.stat_present), &quot;${s.present}/${s.workingDays}&quot;, Modifier.weight(1f), &quot;stat_present&quot;)</span>
+<span class="fc" id="L107">            Stat(stringResource(R.string.stat_office), &quot;${s.office}&quot;, Modifier.weight(1f), &quot;stat_office&quot;)</span>
+<span class="fc" id="L108">            Stat(stringResource(R.string.stat_remote), &quot;${s.remote}&quot;, Modifier.weight(1f), &quot;stat_remote&quot;)</span>
+<span class="fc" id="L109">        }</span>
+<span class="fc" id="L110">        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="fc" id="L111">            Stat(stringResource(R.string.stat_late), &quot;${s.late}&quot;, Modifier.weight(1f), &quot;stat_late&quot;)</span>
+<span class="fc" id="L112">            Stat(stringResource(R.string.stat_on_leave), Format.number(s.leaveDays), Modifier.weight(1f), &quot;stat_leave&quot;)</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">            Stat(stringResource(R.string.stat_avg_day), if (s.averageHours &gt; 0) Format.hours(s.averageHours) else &quot;–&quot;, Modifier.weight(1f), &quot;stat_hours&quot;)</span>
+<span class="fc" id="L114">        }</span>
+<span class="pc bpc" id="L115" title="2 of 4 branches missed.">        if (s.absent &gt; 0) Text(stringResource(R.string.absent_days, s.absent), style = MaterialTheme.typography.bodySmall,</span>
+<span class="pc" id="L116">            color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(&quot;stat_absent&quot;))</span>
+<span class="fc" id="L117">    }</span>
+<span class="fc" id="L118">}</span>
+
+@Composable
+<span class="pc bpc" id="L121" title="8 of 22 branches missed.">private fun Stat(label: String, value: String, modifier: Modifier, tag: String) {</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(12.dp), modifier = modifier.testTag(tag)) {</span>
+<span class="pc bpc" id="L123" title="4 of 6 branches missed.">        Column(Modifier.padding(10.dp).semantics(mergeDescendants = true) {}) {</span>
+<span class="fc" id="L124">            Text(value, style = MaterialTheme.typography.titleLarge)</span>
+<span class="fc" id="L125">            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</span>
+<span class="pc" id="L126">        }</span>
+<span class="fc" id="L127">    }</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">}</span>
+
+@Composable
+<span class="pc bpc" id="L131" title="8 of 18 branches missed.">private fun DayItem(row: DayRow, canFix: Boolean, onFix: () -&gt; Unit) {</span>
+<span class="fc" id="L132">    val status = LocalStatusColors.current</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().testTag(&quot;day_${row.date}&quot;)) {</span>
+<span class="pc bpc" id="L134" title="2 of 6 branches missed.">        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L135">            Row(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="fc" id="L136">                Column(Modifier.width(56.dp)) {</span>
+<span class="fc" id="L137">                    Text(row.date.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge)</span>
+<span class="fc" id="L138">                    Text(row.date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()), style = MaterialTheme.typography.bodySmall)</span>
+<span class="fc" id="L139">                }</span>
+<span class="fc" id="L140">                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {</span>
+<span class="fc" id="L141">                    when (row) {</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">                        is DayRow.Worked -&gt; {</span>
+<span class="fc" id="L143">                            val r = row.record</span>
+<span class="fc" id="L144">                            val out = r.checkOut</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">                            Text(if (out != null) stringResource(R.string.time_range, Format.time(r.checkIn), Format.time(out))</span>
+<span class="pc" id="L146">                                else stringResource(R.string.in_at, Format.time(r.checkIn)), style = MaterialTheme.typography.bodyLarge)</span>
+<span class="fc" id="L147">                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">                                if (r.mode == WorkMode.OFFICE) Pill(label(r.mode), status.success, status.onSuccess)</span>
+<span class="fc" id="L149">                                else Pill(label(r.mode), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)</span>
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">                                if (r.note.startsWith(&quot;Regularized&quot;)) Pill(stringResource(R.string.regularized), status.neutral, status.onNeutral)</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">                                else if (row.late) Pill(stringResource(R.string.late), status.warning, status.onWarning)</span>
+<span class="fc" id="L152">                                SyncPill(r.syncState)</span>
+<span class="fc" id="L153">                            }</span>
+                        }
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">                        is DayRow.OnLeave -&gt; Pill(</span>
+<span class="nc bnc" id="L156" title="All 2 branches missed.">                            stringResource(R.string.leave_kind, label(row.type)) + if (row.halfDay) stringResource(R.string.half_day_suffix) else &quot;&quot;,</span>
+<span class="nc" id="L157">                            MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer</span>
+                        )
+<span class="pc bpc" id="L159" title="1 of 2 branches missed.">                        is DayRow.Holiday -&gt; Text(stringResource(R.string.holiday_row, row.name), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.secondary)</span>
+<span class="pc bpc" id="L160" title="1 of 2 branches missed.">                        is DayRow.Absent -&gt; Text(stringResource(R.string.no_attendance), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)</span>
+<span class="pc" id="L161">                    }</span>
+<span class="fc" id="L162">                }</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">                if (row is DayRow.Worked) { Spacer(Modifier.width(8.dp)); Text(Format.hours(row.hours), style = MaterialTheme.typography.titleMedium) }</span>
+<span class="fc" id="L164">            }</span>
+<span class="pc bpc" id="L165" title="4 of 12 branches missed.">            if (canFix &amp;&amp; row is DayRow.Absent) TextButton(onClick = onFix, modifier = Modifier.testTag(&quot;fix_${row.date}&quot;)) { Text(stringResource(R.string.fix)) }</span>
+<span class="pc" id="L166">        }</span>
+<span class="fc" id="L167">    }</span>
+<span class="pc bpc" id="L168" title="1 of 2 branches missed.">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span>Generated by the Android Gradle plugin 8.5.2</div></body></html>
