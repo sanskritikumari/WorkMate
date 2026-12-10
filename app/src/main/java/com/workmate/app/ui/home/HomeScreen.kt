@@ -1,5 +1,6 @@
 package com.workmate.app.ui.home
 
+import com.workmate.app.ui.components.relativeTime
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -199,7 +200,7 @@ fun HomeScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(a.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${a.author} · ${Format.relative(a.publishedAt, state.now)}", style = MaterialTheme.typography.bodySmall,
+                            Text("${a.author} · ${relativeTime(a.publishedAt, state.now)}", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (!read) Box(Modifier.size(8.dp).semantics { contentDescription = unread }) {

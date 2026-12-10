@@ -2,7 +2,6 @@ package com.workmate.baselineprofile
 
 import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
-import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
@@ -12,8 +11,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Cold start, measured without any ahead-of-time compilation and with the Baseline Profile, plus
- * frame timing of the daily journey. Results land in the CI performance report.
+ * Cold start, measured without any ahead-of-time compilation and with the Baseline Profile. Results
+ * land in the CI performance report. (Frame timing is not measured: software-rendered CI emulators
+ * don't produce the frame timeline data it needs.)
  */
 @RunWith(AndroidJUnit4::class)
 class StartupBenchmark {
@@ -31,14 +31,4 @@ class StartupBenchmark {
     @Test fun startupWithoutCompilation() = startup(CompilationMode.None())
 
     @Test fun startupWithBaselineProfile() = startup(CompilationMode.Partial(BaselineProfileMode.Require))
-
-    @Test
-    fun dailyJourneyFrames() = rule.measureRepeated(
-        packageName = PACKAGE,
-        metrics = listOf(FrameTimingMetric()),
-        compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
-        startupMode = null,                       // the app is opened in setupBlock; only navigation is measured
-        iterations = 3,
-        setupBlock = { pressHome(); startActivityAndWait(); signInIfNeeded() }
-    ) { dailyJourney() }
 }

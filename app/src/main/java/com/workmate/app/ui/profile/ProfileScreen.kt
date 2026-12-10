@@ -1,5 +1,6 @@
 package com.workmate.app.ui.profile
 
+import com.workmate.app.ui.components.relativeTime
 import androidx.core.os.LocaleListCompat
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.res.stringResource
@@ -93,7 +94,7 @@ fun ProfileScreen(vm: ProfileViewModel = hiltViewModel()) {
                 },
                 style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("sync_status")
             )
-            Text(stringResource(R.string.last_sync, state.settings.lastSync?.let { Format.relative(it) } ?: stringResource(R.string.never)), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.last_sync, state.settings.lastSync?.let { relativeTime(it) } ?: stringResource(R.string.never)), style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = vm::syncNow, enabled = !state.syncing, modifier = Modifier.testTag("sync_now")) {
                 Icon(Icons.Outlined.Sync, null); Spacer(Modifier.width(8.dp)); Text(stringResource(if (state.syncing) R.string.syncing else R.string.sync_now))
             }

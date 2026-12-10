@@ -131,7 +131,7 @@ class ScreenshotTest : IntegrationTestBase() {
 
     @Test @Config(qualifiers = "+night") fun darkTheme() = open("E1001") { shoot("10_home_dark") }
 
-    @Test @Config(qualifiers = "hi") fun hindi() = open("E1001") {
+    @Test @Config(qualifiers = "+hi") fun hindi() = open("E1001") {
         shoot("11_home_hindi")
         go("nav_leave", "leave_list"); shoot("12_leave_hindi")
     }

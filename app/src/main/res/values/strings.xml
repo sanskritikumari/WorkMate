@@ -226,6 +226,10 @@
     <string name="all_synced">All changes are synced</string>
     <string name="last_sync">Last sync: %1$s</string>
     <string name="never">never</string>
+    <string name="rel_now">just now</string>
+    <string name="rel_minutes">%1$d min ago</string>
+    <string name="rel_hours">%1$d h ago</string>
+    <string name="rel_days">%1$d d ago</string>
     <string name="sync_now">Sync now</string>
     <string name="syncing">Syncing…</string>
     <string name="security_appearance">Security and appearance</string>

@@ -7,13 +7,16 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Display formatting in one place (device locale, device time zone). */
+/**
+ * Display formatting in one place (current app language, device time zone). Formatters are made per
+ * call so that switching the app language takes effect immediately.
+ */
 object Format {
-    private val day = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
-    private val dayYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
-    private val shortDay = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
-    private val time = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-    private val month = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+    private val day get() = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
+    private val dayYear get() = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+    private val shortDay get() = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+    private val time get() = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+    private val month get() = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
 
     fun day(d: LocalDate): String = day.format(d)
     fun dayYear(d: LocalDate): String = dayYear.format(d)

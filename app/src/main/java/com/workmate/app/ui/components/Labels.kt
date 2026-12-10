@@ -98,3 +98,16 @@ fun Throwable.uiText(): UiText = when (this) {
     is AppError.SessionExpired -> UiText.Res(R.string.error_session)
     else -> UiText.Plain(message ?: "Error")
 }
+
+/** "5 min ago", "3 h ago" in the current language. */
+@Composable
+fun relativeTime(i: java.time.Instant, now: java.time.Instant = java.time.Instant.now()): String {
+    val minutes = java.time.Duration.between(i, now).toMinutes()
+    return when {
+        minutes < 1 -> stringResource(R.string.rel_now)
+        minutes < 60 -> stringResource(R.string.rel_minutes, minutes.toInt())
+        minutes < 60 * 24 -> stringResource(R.string.rel_hours, (minutes / 60).toInt())
+        minutes < 60 * 24 * 7 -> stringResource(R.string.rel_days, (minutes / (60 * 24)).toInt())
+        else -> Format.dayYear(i.atZone(java.time.ZoneId.systemDefault()).toLocalDate())
+    }
+}

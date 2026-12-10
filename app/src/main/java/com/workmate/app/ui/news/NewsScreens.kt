@@ -1,5 +1,6 @@
 package com.workmate.app.ui.news
 
+import com.workmate.app.ui.components.relativeTime
 import androidx.compose.ui.res.stringResource
 import com.workmate.app.R
 import androidx.compose.foundation.clickable
@@ -77,7 +78,7 @@ fun NewsListScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: NewsViewMod
                         Text(a.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (read) FontWeight.Normal else FontWeight.Bold))
                     }
                     Text(a.body, maxLines = 2, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${a.author} · ${Format.relative(a.publishedAt)}", style = MaterialTheme.typography.bodySmall)
+                    Text("${a.author} · ${relativeTime(a.publishedAt)}", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -97,7 +98,7 @@ fun NewsDetailScreen(id: String, onBack: () -> Unit, vm: NewsViewModel = hiltVie
         item?.let { a ->
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp).testTag("news_detail"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(a.title, style = MaterialTheme.typography.headlineSmall)
-                Text("${a.author} · ${Format.relative(a.publishedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${a.author} · ${relativeTime(a.publishedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(a.body, style = MaterialTheme.typography.bodyLarge)
             }
         }

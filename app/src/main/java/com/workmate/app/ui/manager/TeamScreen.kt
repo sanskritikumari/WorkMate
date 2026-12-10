@@ -1,5 +1,6 @@
 package com.workmate.app.ui.manager
 
+import com.workmate.app.ui.components.relativeTime
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -188,7 +189,7 @@ private fun ApprovalCard(item: ApprovalItem, deciding: Boolean, onApprove: () ->
                 if (r.hasReceipt) TextButton(onClick = onReceipt, modifier = Modifier.testTag("receipt_${r.id}")) { Text(stringResource(R.string.view_receipt)) }
             }
         }
-        Text(stringResource(R.string.applied_ago, Format.relative(item.appliedAt)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.applied_ago, relativeTime(item.appliedAt)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         item.managerComment?.let { Text(stringResource(R.string.your_comment, it), style = MaterialTheme.typography.bodySmall) }
         if (item.status == LeaveStatus.PENDING) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
