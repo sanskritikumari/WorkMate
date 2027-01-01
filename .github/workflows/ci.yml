@@ -307,7 +307,7 @@ jobs:
           cp out/apks/*-release.apk release/ 2>/dev/null || true
           ls -R out release
       - name: Publish release APKs
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: WorkMate (latest build)
